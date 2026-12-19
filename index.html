@@ -2706,6 +2706,7 @@ async function njJoin(name,password,invite=''){
   const channel=c.channel(njOnlineTopic,{config:{private:true,broadcast:{self:false,ack:false}}});njOnline.channel=channel;
   channel.on('broadcast',{event:'pose'},({payload})=>{if(gen===njOnline.generation)try{njReceivePose(payload)}catch(e){console.warn('Pose ignorada',e.message)}});
   channel.on('broadcast',{event:'emote'},({payload})=>{if(gen===njOnline.generation)njReceiveEmote(payload)});
+  channel.on('broadcast',{event:'chat'},({payload})=>{if(gen===njOnline.generation)njChatReceive(payload)});
   channel.on('broadcast',{event:'world'},()=>{if(gen===njOnline.generation)njFetchWorld()});
   channel.on('broadcast',{event:'gifts'},()=>{if(gen===njOnline.generation)njFetchGifts()});
   channel.on('broadcast',{event:'shared'},()=>{if(gen===njOnline.generation&&njShared.ready)njSharedFetch()});
@@ -3099,5 +3100,32 @@ let njQuestSeen=0;
 function njQuestUI(){const q=njSharedValue('quest');njQuestHud.hidden=!njOnline.role||!q||njSyncTime()-q.start>3600000||mode!=='w'||!$('who').hidden||!actPane.hidden;if(njQuestHud.hidden)return;njQuestHud.textContent=q.done?'♡ Missão concluída!':'🌷 Namorido '+(q.counts?.Namorido||0)+'/3 · Namorida '+(q.counts?.Namorida||0)+'/3';if(q.done&&njQuestSeen!==q.start){njQuestSeen=q.start;soundChime();toast('Vocês colheram seis flores juntos!');actEvent('note','Flores a dois','Uma missão concluída por Namorido e Namorida.')}};
 njQuestHud.onclick=()=>{toast('Cada um coleta três flores silvestres. Montem buquês para celebrar!')};
 
+/* Private live chat */
+const njChatStyle=document.createElement('style');njChatStyle.textContent=`
+#njChatToggle[hidden],#njChatPanel[hidden]{display:none!important}
+#njChatToggle{position:fixed;right:12px;bottom:calc(52px + env(safe-area-inset-bottom,0px));z-index:46;background:#fff8e9;color:#395445;border:1px solid #cbd8c6;border-radius:20px;padding:10px 15px;font:600 13px system-ui;box-shadow:0 3px 12px #162c2333}
+#njChatPanel{position:fixed;right:12px;bottom:calc(100px + env(safe-area-inset-bottom,0px));z-index:90;width:min(310px,calc(100vw - 24px));background:#fff8e9;color:#395445;border:1px solid #cbd8c6;border-radius:18px;padding:12px;box-shadow:0 6px 24px #162c2333;font:13px system-ui}
+#njChatHeader{display:flex;align-items:center;justify-content:space-between;font:600 18px Georgia}
+#njChatPanel button{border:1px solid #cbd8c6;border-radius:12px;background:#e4eddc;color:#395445;padding:8px;cursor:pointer}
+#njChatLog{height:min(220px,30dvh);overflow:auto;display:flex;flex-direction:column;gap:7px;margin:10px 0;overscroll-behavior:contain}
+.njChatBubble{max-width:86%;align-self:flex-start;background:#e4eddc;border-radius:12px;padding:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.njChatBubble.mine{align-self:flex-end;background:#f4dcd9}
+.njChatBubble small{display:block;font-size:10px;opacity:.8;margin-bottom:3px}
+#njChatForm{display:flex;gap:5px}#njChatInput{min-width:0;flex:1;border:1px solid #cbd8c6;border-radius:10px;background:white;color:#30483a;padding:9px;font:16px system-ui}
+body.njPhoto #njChatToggle,body.njPhoto #njChatPanel{display:none!important}
+`;document.head.append(njChatStyle);
+const njChatToggle=document.createElement('button');njChatToggle.id='njChatToggle';njChatToggle.textContent='💬 Chat';njChatToggle.hidden=true;
+const njChatPanel=document.createElement('section');njChatPanel.id='njChatPanel';njChatPanel.hidden=true;
+njChatPanel.innerHTML='<div id="njChatHeader"><span>Conversinha ♡</span><button id="njChatClose" type="button" aria-label="Fechar chat">×</button></div><div id="njChatStatus"></div><div id="njChatLog" role="log" aria-live="polite"></div><form id="njChatForm"><input id="njChatInput" maxlength="400" autocomplete="off" placeholder="Escreva para seu amor…"><button type="submit">Enviar</button></form>';
+document.body.append(njChatToggle,njChatPanel);
+let njChatUnread=0,njChatRole='',njChatLast=0;const njChatIds=new Set();
+function njChatAppend(p,mine){if(njChatIds.has(p.id))return;njChatIds.add(p.id);if(njChatIds.size>500)njChatIds.delete(njChatIds.values().next().value);const b=document.createElement('div');b.className='njChatBubble'+(mine?' mine':'');const h=document.createElement('small');h.textContent=p.role+' · '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});const t=document.createElement('div');t.textContent=p.text;b.append(h,t);const log=$('njChatLog');log.append(b);while(log.children.length>100)log.firstChild.remove();log.scrollTop=log.scrollHeight;if(!mine&&njChatPanel.hidden){njChatUnread++;njChatToggle.textContent='💬 Chat ('+njChatUnread+')';toast('💬 Mensagem de '+p.role)}}
+function njChatReceive(p){if(!njOnline.connected||!p||p.role!==njOther()||typeof p.id!=='string'||p.id.length>100||typeof p.text!=='string'||!p.text.trim()||p.text.length>400)return;njChatAppend(p,false)}
+njChatToggle.onclick=()=>{njChatPanel.hidden=!njChatPanel.hidden;njChatUnread=0;njChatToggle.textContent='💬 Chat';njChatToggle.blur();if(!njChatPanel.hidden)$('njChatLog').scrollTop=$('njChatLog').scrollHeight};
+$('njChatClose').onclick=()=>{njChatPanel.hidden=true;$('njChatInput').blur()};
+$('njChatInput').addEventListener('focus',()=>{for(const k in keys)keys[k]=0;stick=null;sk.style.display='none'});
+$('njChatInput').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'){$('njChatInput').blur();njChatPanel.hidden=true}});
+$('njChatForm').onsubmit=async e=>{e.preventDefault();const input=$('njChatInput'),msg=input.value.trim();if(!msg||!njOnline.connected||!njPeerHere()||Date.now()-njChatLast<450)return;njChatLast=Date.now();const p={id:crypto.randomUUID(),role:njOnline.role,text:msg};const channel=njOnline.channel;try{const status=await channel.send({type:'broadcast',event:'chat',payload:p});if(status!=='ok')throw Error('send');if(input.value.trim()===msg)input.value='';njChatAppend(p,true);input.blur()}catch{toast('Não consegui enviar. Tente novamente.')}};
+const njChatOldUI=njOnlineUI;njOnlineUI=function(){njChatOldUI();const role=njOnline.role||'';if(role!==njChatRole){njChatRole=role;$('njChatLog').replaceChildren();njChatIds.clear();njChatUnread=0;njChatToggle.textContent='💬 Chat';njChatPanel.hidden=true}njChatToggle.hidden=!njOnline.connected||mode!=='w'||!$('who').hidden;if(njChatToggle.hidden)njChatPanel.hidden=true;$('njChatStatus').textContent=njPeerHere()?'Seu amor está online ♡':'Seu amor está offline';$('njChatForm').querySelector('button').disabled=!njPeerHere()};
 profileApply(me==='Namorida'?'Namorida':'Namorido');buildWorld(0);drawBask();badge();name();syncMouseLock();
 </script></body></html>
