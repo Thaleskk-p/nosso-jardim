@@ -1769,7 +1769,7 @@ const dollOld=[...chibiHead.children,...chibiBody.children.filter(x=>x.isMesh),.
 const dollParts=[chibiHead,chibiBody,...chibiArms,...chibiLegs].map(p=>{const g=new THREE.Group();p.add(g);return g});
 const dollCache=new Map(),dollMaterials=new Map();
 const dollSphere=new THREE.SphereGeometry(1,18,14);
-function dollMat(hex,rough=.82){const k=hex+':'+rough;if(!dollMaterials.has(k))dollMaterials.set(k,new THREE.MeshStandardMaterial({color:new THREE.Color(hex).convertSRGBToLinear(),emissive:new THREE.Color(hex).convertSRGBToLinear(),emissiveIntensity:.22,roughness:rough,metalness:0,toneMapped:false}));return dollMaterials.get(k)}
+function dollMat(hex,rough=.82){const k=hex+':'+rough;if(!dollMaterials.has(k))dollMaterials.set(k,new THREE.MeshStandardMaterial({color:new THREE.Color(hex).convertSRGBToLinear(),roughness:rough,metalness:0}));return dollMaterials.get(k)}
 function dmesh(g,geo,c,xyz=[0,0,0],scale=[1,1,1],rough=.82){const o=new THREE.Mesh(geo,typeof c==='number'?dollMat(c,rough):c);o.position.set(...xyz);o.scale.set(...scale);o.castShadow=SH;o.receiveShadow=true;g.add(o);return o}
 function oval(g,c,x,y,z,sx,sy,sz,rough=.82){return dmesh(g,dollSphere,c,[x,y,z],[sx,sy,sz],rough)}
 function dcurve(g,c,pts,r=.009,segments=24){const path=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)));return dmesh(g,new THREE.TubeGeometry(path,segments,r,8,false),c)}
@@ -1933,6 +1933,7 @@ function glassesD(g,girl,opt){
  dcurve(g,frame,[[-.051,.012,-.363],[0,.032,-.371],[.051,.012,-.363]],.0075,14)
 }
 const torsoR=[[-.0,.001,.001,.04],[.027,.20,.139,.04],[.12,.242,.17,.035],[.29,.262,.177,.032],[.43,.244,.158,.03],[.49,.19,.125,.022],[.517,.1,.095,.014],[.52,.001,.001,.014]];
+const njClothMaterials=new Map();
 function dollOutfit(g,arms,legs,girl,skin,opt){
  const shirt=opt.topColor,pants=opt.bottomColor,stitch=wardTint(pants,.28),shoe=opt.shoeColor,sole=wardShade(shoe,.76),sleeve=opt.top!=='tank',long=['sweater','hoodie','cardigan','knit'].includes(opt.top),skirtStyle=['skirt','pleated','floralSkirt'].includes(opt.bottom);
  const trim=wardShade(shirt,.86),edge=wardTint(shirt,.20);
@@ -1985,6 +1986,8 @@ function dollOutfit(g,arms,legs,girl,skin,opt){
   if(opt.shoes==='sneakers'&&girl)oval(l,wardTint(shoe,.28),0,-.471,-.198,.119,.043,.071);
   if(!['loafers','maryjane','flats'].includes(opt.shoes))for(let j=0;j<3;j++)dcurve(l,wardTint(shoe,.30),[[-.061,-.403-j*.008,-.047-j*.033],[0,-.39-j*.009,-.053-j*.033],[.061,-.403-j*.008,-.047-j*.033]],.006,12);
  }
+ // Clothing-only fill: preserve original skin, hair and facial materials.
+ const skinMat=dollMat(skin);const clothes=[shirtG,bottom,...arms,...legs];for(const group of clothes)group.traverse(o=>{if(!o.isMesh||!o.material||o.material===skinMat||o.material.color?.equals(skinMat.color))return;const base=o.material;if(!base.isMeshStandardMaterial)return;let m=njClothMaterials.get(base);if(!m){m=base.clone();m.emissive.copy(base.color).convertLinearToSRGB();m.emissiveIntensity=.32;njClothMaterials.set(base,m)}o.material=m;});
 }
 
 function wardAccessories(g,body,opt){
@@ -2033,14 +2036,14 @@ let wardActive=false,wardDrafts=null,wardEdit='Namorido',wardTab='hair',wardYaw=
 const wardImageCache=new Map(),wardPointers=new Map();
 const wardCanvas=$('wardCanvas');
 function wardHex(n){return '#'+n.toString(16).padStart(6,'0')}
-function wardLights(scene){scene.add(new THREE.HemisphereLight(0xffffff,0xb9b9b9,.65));for(const [c,i,x,y,z] of [[0xffffff,.75,-3,5,4],[0xffffff,.35,3,2,3],[0xffffff,.25,0,3,-4]]){const l=new THREE.DirectionalLight(c,i);l.position.set(x,y,z);scene.add(l)}}
+function wardLights(scene){scene.add(new THREE.HemisphereLight(0xfff9ed,0xa6b79d,.86));for(const [c,i,x,y,z] of [[0xffeee0,1.08,-3,5,4],[0xe7efff,.42,3,2,3],[0xffe7cf,.64,0,3,-4]]){const l=new THREE.DirectionalLight(c,i);l.position.set(x,y,z);scene.add(l)}}
 function wardFigure(who,opt){const root=new THREE.Group(),body=new THREE.Group(),head=new THREE.Group(),arms=[new THREE.Group(),new THREE.Group()],legs=[new THREE.Group(),new THREE.Group()];root.add(body,...legs);body.add(head,...arms);head.position.set(0,1.48,.02);for(let i=0;i<2;i++){const s=i===0?-1:1;arms[i].position.set(s*.247,1.02,.018);legs[i].position.set(s*.132,.56,.01)}
  const parts=createDoll(who,opt,[head,body,...arms,...legs]);root.rotation.y=Math.PI;return {root,parts};
 }
 function wardRemoveFigure(fig){if(!fig)return;wardDispose(fig.parts);fig.root.parent?.remove(fig.root)}
 function wardInitRenderer(){
  if(wardRenderer||wardPreviewFailed)return;
- try{wardRenderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'});wardRenderer.setPixelRatio(1);wardRenderer.outputEncoding=THREE.sRGBEncoding;wardRenderer.toneMapping=THREE.ACESFilmicToneMapping;wardRenderer.toneMappingExposure=1;wardRenderer.setClearColor(0x000000,0);
+ try{wardRenderer=new THREE.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'});wardRenderer.setPixelRatio(1);wardRenderer.outputEncoding=THREE.sRGBEncoding;wardRenderer.toneMapping=THREE.ACESFilmicToneMapping;wardRenderer.toneMappingExposure=1.03;wardRenderer.setClearColor(0x000000,0);
   wardScene=new THREE.Scene();wardLights(wardScene);wardCamera=new THREE.PerspectiveCamera(34,1,.1,20);
   const pedestal=new THREE.Mesh(new THREE.CylinderGeometry(.74,.82,.10,48),new THREE.MeshStandardMaterial({color:new THREE.Color(0xe4ddc6).convertSRGBToLinear(),roughness:1}));pedestal.position.y=-.055;wardScene.add(pedestal);
   const shadow=new THREE.Mesh(new THREE.CircleGeometry(.62,36),new THREE.MeshBasicMaterial({color:0x627859,transparent:true,opacity:.12,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.001;wardScene.add(shadow);
