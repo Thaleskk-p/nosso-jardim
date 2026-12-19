@@ -192,12 +192,12 @@ body.mouse-locked,body.mouse-locked *{cursor:none!important}
 </style><style>#picnicPane{left:clamp(8px,2vw,28px);right:auto;top:50%;bottom:auto;transform:translateY(-50%);width:min(320px,36vw);max-height:78dvh;padding:14px;box-sizing:border-box}#picnicPane .momentGrid{gap:7px}body.picnicRest #hud .gardenDock,body.picnicRest #hud .gardenActions,body.picnicRest #help{display:none!important}@media(max-width:600px){#picnicPane{width:43vw;left:5px;padding:8px;max-height:72dvh}#picnicPane .momentGrid{grid-template-columns:1fr}#picnicPane .momentGrid button{padding:6px;font-size:12px}#picnicPane .momentNote{font-size:11px}#picnicPane h2{font-size:18px}}</style><style>
 /* Private online mode — inherits the original garden palette. */
 #njOnlineWelcome{display:block;margin-top:12px;border:1px solid #e1e9d1a0;background:#eff5e4;color:#284839;font:600 15px system-ui;padding:13px 20px;border-radius:50px;cursor:pointer}
-#njOnlinePane[hidden],#njOnlineActions[hidden],#njOnlineLogin[hidden],#njOnlineSession[hidden]{display:none!important}
+#njOnlinePane[hidden],#njOnlineActions[hidden],#njOnlineLogin[hidden],#njOnlineSession[hidden],#njInviteRow[hidden]{display:none!important}#njRegister{margin-top:9px;width:100%}
 #njOnlinePane{position:fixed;z-index:1100;inset:0;display:grid;place-items:center;background:#142d25a3;padding:16px;box-sizing:border-box}
 #njOnlinePane .njOnlineCard{width:min(410px,100%);max-height:92dvh;overflow:auto;box-sizing:border-box;background:#fffaf1;color:#304536;padding:23px;border-radius:24px;box-shadow:0 15px 70px #0e251a77;font:14px system-ui}
 #njOnlinePane header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 #njOnlinePane h2{font:600 28px Georgia;margin:5px 0 12px}#njOnlinePane p{line-height:1.5;margin:9px 0}
-#njOnlinePane label{display:grid;gap:5px;margin:12px 0;font-weight:600}#njOnlinePane input{box-sizing:border-box;width:100%;border:1px solid #c6d2c2;border-radius:12px;padding:12px;background:#fff;color:#233e30;font:inherit}
+#njOnlinePane label{display:grid;gap:5px;margin:12px 0;font-weight:600}#njOnlinePane input,#njOnlinePane select{box-sizing:border-box;width:100%;border:1px solid #c6d2c2;border-radius:12px;padding:12px;background:#fff;color:#233e30;font:inherit}
 #njOnlinePane button,#njOnlineSettings{padding:10px 14px;border:1px solid #c6d2c2;border-radius:12px;font:600 14px system-ui;background:#e4ebdf;color:#304536;cursor:pointer}
 #njOnlinePane button[type=submit]{width:100%;background:#41694f;color:white;margin-top:8px}#njOnlinePane button:disabled{opacity:.55;cursor:wait}
 #njOnlineMessage{min-height:24px;color:#89533f;font-size:13px}
@@ -2453,7 +2453,7 @@ const njOnlinePane=document.createElement('section');
 njOnlinePane.id='njOnlinePane';njOnlinePane.hidden=true;njOnlinePane.setAttribute('role','dialog');njOnlinePane.setAttribute('aria-modal','true');njOnlinePane.setAttribute('aria-label','Jardim online');
 njOnlinePane.innerHTML=`<div class="njOnlineCard"><header><div><small>NOSSO JARDIM</small><h2>Jogar juntinhos</h2></div><button type="button" id="njOnlineClose" aria-label="Fechar">✕</button></header>
 <p id="njOnlineIntro">Entre na sua conta privada para encontrar o seu amor no jardim.</p>
-<form id="njOnlineLogin"><label>E-mail<input id="njOnlineEmail" type="email" autocomplete="username" required></label><label>Senha<input id="njOnlinePassword" type="password" autocomplete="current-password" required></label><label>Código de convite (primeiro acesso)<input id="njInvite" autocomplete="off" placeholder="Cole seu convite"></label><button id="njRegister" type="button">Criar minha conta ♡</button><button id="njOnlineSubmit" type="submit">Entrar no jardim online</button></form>
+<form id="njOnlineLogin"><label>Quem vai jogar?<select id="njOnlineName" autocomplete="username" required><option value="Namorido">Namorido</option><option value="Namorida">Namorida</option></select></label><label>Senha<input id="njOnlinePassword" type="password" autocomplete="current-password" maxlength="72" placeholder="Sua senha" required></label><label id="njInviteRow" hidden>Convite do primeiro acesso<input id="njInvite" autocomplete="off" placeholder="Cole seu convite" maxlength="128"></label><button id="njOnlineSubmit" type="submit">Entrar no jardim online</button><button id="njRegister" type="button">Criar minha conta ♡</button></form>
 <div id="njOnlineSession" hidden><p id="njOnlineSessionText"></p><button id="njOnlineReturn" type="button">Voltar ao jardim</button> <button id="njOnlineExit" type="button">Sair do online</button></div><p id="njOnlineMessage" role="status" aria-live="polite"></p></div>`;
 document.body.append(njOnlinePane);
 const njOnlineWelcome=document.createElement('button');njOnlineWelcome.id='njOnlineWelcome';njOnlineWelcome.textContent='♡ Jogar juntinhos online';$('njEnter').after(njOnlineWelcome);
@@ -2472,12 +2472,15 @@ function njOnlineUI(){
   njOnlineStatus.textContent=active?(connected?(peer?'● Vocês estão juntos ♡':'● Online · esperando '+njOther()):'○ Reconectando…'):'♡ Jogar online';
   njOnlineActions.hidden=!(peer&&mode==='w'&&gardenMouseAllowed()&&njOnline.remote&&Math.hypot(px-njOnline.remote.root.position.x,pz-njOnline.remote.root.position.z)<5);
 }
+let njCreating=false;
+function njAccountMode(create){njCreating=create;$('njInviteRow').hidden=!create;$('njInvite').required=create;$('njOnlinePassword').minLength=create?8:1;$('njOnlinePassword').autocomplete=create?'new-password':'current-password';$('njOnlineSubmit').textContent=create?'Criar conta e entrar ♡':'Entrar no jardim online';$('njRegister').textContent=create?'Já tenho conta':'Criar minha conta ♡';$('njOnlineIntro').textContent=create?'Escolha seu personagem, crie uma senha e use o convite uma única vez.':'Entre com seu personagem e sua senha.';if(!create)$('njInvite').value='';njMessage('')}
 function njOnlineOpen(){
   if(mode!=='w'||wardActive||!actPane.hidden||skyWatching||picnicEating||watering||collectAction||seatState)return;
   if(!settingsPane.hidden)settingsClose();
   setHudMenu(false);njOnlinePane.hidden=false;njOnlinePane.classList.toggle('njWelcomeOnline',!$('who').hidden);njOnlineUI();syncMouseLock();
   const c=njConfig();$('njOnlineSubmit').disabled=!c||njOnline.joining;
-  $('njOnlineEmail').disabled=$('njOnlinePassword').disabled=!c||njOnline.joining;
+  $('njOnlineName').disabled=$('njOnlinePassword').disabled=$('njRegister').disabled=!c||njOnline.joining;
+  if(!njOnline.role){$('njOnlineName').value=me==='Namorida'?'Namorida':'Namorido';njAccountMode(false);}
   njMessage(c?'':'O servidor ainda não foi configurado. O modo individual continua disponível.');
 }
 function njOnlineClose(){if(njOnline.joining)return;njOnlinePane.hidden=true;syncMouseLock()}
@@ -2682,13 +2685,15 @@ async function njDisconnect(signOut=true){
   njOnlineUI();njMessage('Você saiu do online. O jardim individual continua disponível.');
 }
 $('njOnlineExit').onclick=()=>njDisconnect();
-async function njJoin(email,password){
-  const c=await njGetClient();
-  const {data,error}=await c.auth.signInWithPassword({email,password});if(error)throw Error('Não consegui entrar. Confira seu e-mail e senha.');
-  const user=data.user;if(!user)throw Error('Conta inválida.');
-  let membership=await c.from('nj_members').select('character_name').eq('user_id',user.id).maybeSingle();
-  if(!membership.error&&!membership.data&&$('njInvite').value.trim()){const claim=await c.rpc('nj_claim',{p_code:$('njInvite').value.trim()});if(claim.error)throw Error('Convite inválido ou já utilizado.');membership=await c.from('nj_members').select('character_name').eq('user_id',user.id).maybeSingle();$('njInvite').value='';}
-  if(membership.error||!['Namorido','Namorida'].includes(membership.data?.character_name)){await c.auth.signOut({scope:'local'});throw Error('Esta conta ainda não tem acesso. Informe seu código de convite.')}
+async function njJoin(name,password,invite=''){
+  const c=await njGetClient(),cfg=njConfig();
+  const res=await fetch(cfg.url+'/functions/v1/nj-account',{method:'POST',headers:{'Content-Type':'application/json',apikey:cfg.key},body:JSON.stringify({action:njCreating?'register':'login',name,password,invite})});
+  const result=await res.json().catch(()=>({}));if(!res.ok)throw Error(result.error||'Não consegui entrar. Tente novamente.');
+  if(!result.access_token||!result.refresh_token)throw Error('Sessão inválida.');
+  const {data,error}=await c.auth.setSession({access_token:result.access_token,refresh_token:result.refresh_token});if(error)throw Error('Não consegui iniciar a sessão.');
+  const user=data.user;if(!user||!data.session)throw Error('Conta inválida.');
+  const membership=await c.from('nj_members').select('character_name').eq('user_id',user.id).maybeSingle();
+  if(membership.error||membership.data?.character_name!==name){await c.auth.signOut({scope:'local'});throw Error('Esta conta não tem acesso ao personagem.')}
   const gen=++njOnline.generation;
   njOnline.offlineWorld={hour:dayHour,auto:dayAuto,weatherMode,weatherTarget,weatherElapsed};
   njOnline.role=membership.data.character_name;njOnline.uid=user.id;njOnline.sessionId=crypto.randomUUID?.()||String(Date.now())+Math.random();njOnline.serial=0;njOnline.core='';njOnline.lastSent=0;
@@ -2713,18 +2718,18 @@ async function njJoin(email,password){
     })
   });
 }
-$('njRegister').onclick=async()=>{const email=$('njOnlineEmail').value.trim(),password=$('njOnlinePassword').value;if(!email||password.length<8||!$('njInvite').value.trim()){njMessage('Informe e-mail, senha com pelo menos 8 caracteres e seu convite.');return}if(njOnline.joining)return;njOnline.joining=true;$('njRegister').disabled=true;try{const c=await njGetClient();const {data,error}=await c.auth.signUp({email,password});if(error)throw error;njMessage(data.session?'Conta criada! Clique em Entrar no jardim online.':'Confira seu e-mail para confirmar a conta. Depois volte e entre com seu convite.');}catch(e){njMessage(e.message||'Não foi possível cadastrar.')}finally{njOnline.joining=false;$('njRegister').disabled=false}};
+$('njRegister').onclick=()=>{if(!njOnline.joining)njAccountMode(!njCreating)};
 $('njOnlineLogin').onsubmit=async e=>{
   e.preventDefault();if(njOnline.joining||!njConfig())return;
-  njOnline.joining=true;$('njOnlineSubmit').disabled=true;njMessage('Conectando ao jardim privado…');
+  njOnline.joining=true;$('njOnlineSubmit').disabled=$('njRegister').disabled=$('njOnlineName').disabled=$('njOnlinePassword').disabled=$('njInvite').disabled=true;njMessage(njCreating?'Criando sua conta…':'Conectando ao jardim privado…');
   try{
-    await njJoin($('njOnlineEmail').value.trim(),$('njOnlinePassword').value);
+    await njJoin($('njOnlineName').value,$('njOnlinePassword').value,$('njInvite').value.trim());
     me=njOnline.role;profileApply(me);try{localStorage.setItem('me',me)}catch(_){}
     if(!$('who').hidden){px=me==='Namorido'?-1:1;pz=8;welcomeActive=false;gardenCamera.ready=false;show('who',0);$('hud').style.visibility='';$('help').style.visibility='';}
     // Keep the game's existing local save and shelf. The online profile is fixed by the server.
-    await listen();njMessage('');njOnlinePane.hidden=true;toast('Conectado como '+me+' ♡');
+    await listen();njAccountMode(false);njOnlinePane.hidden=true;toast('Conectado como '+me+' ♡');
   }catch(err){await njDisconnect();njMessage(err.message||'Falha ao entrar. Verifique a conexão.')}
-  finally{$('njOnlinePassword').value='';njOnline.joining=false;$('njOnlineSubmit').disabled=!njConfig();njOnlineUI();syncMouseLock()}
+  finally{$('njOnlinePassword').value='';njOnline.joining=false;$('njOnlineSubmit').disabled=$('njRegister').disabled=$('njOnlineName').disabled=$('njOnlinePassword').disabled=$('njInvite').disabled=!njConfig();njOnlineUI();syncMouseLock()}
 };
 setInterval(()=>{
   njOnlineUI();if(!njOnline.connected||njOnline.joining||!njOnline.role||me!==njOnline.role)return;
