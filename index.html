@@ -1409,7 +1409,7 @@ float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}
 vec3 aa(vec2 uv){vec3 m=texture2D(image,uv).rgb;float l=lum(m);float nw=lum(texture2D(image,uv+pixel*vec2(-1.,-1.)).rgb),ne=lum(texture2D(image,uv+pixel*vec2(1.,-1.)).rgb),sw=lum(texture2D(image,uv+pixel*vec2(-1.,1.)).rgb),se=lum(texture2D(image,uv+pixel).rgb);float lo=min(l,min(min(nw,ne),min(sw,se))),hi=max(l,max(max(nw,ne),max(sw,se)));if(hi-lo<max(.045,hi*.12))return m;vec2 d=vec2(-((nw+ne)-(sw+se)),(nw+sw)-(ne+se));float red=max((nw+ne+sw+se)*.03125,.0078125);d=clamp(d/(min(abs(d.x),abs(d.y))+red),vec2(-8.),vec2(8.))*pixel;vec3 a=.5*(texture2D(image,uv+d*(-.166667)).rgb+texture2D(image,uv+d*.166667).rgb);vec3 b=a*.5+.25*(texture2D(image,uv-d*.5).rgb+texture2D(image,uv+d*.5).rgb);float lb=lum(b);return lb<lo||lb>hi?a:b;}
 void main(){vec3 c=aaEnabled>.5?aa(vUv):texture2D(image,vUv).rgb;vec3 b=texture2D(glowTex,vUv).rgb;float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,1.28-.16*night);c=(c-.5)*(1.06-.04*night)+.5;c=mix(c,c*vec3(1.035,1.005,.965),1.-night);c+=b*strength*(1.-c*.45);float v=smoothstep(.28,.75,length((vUv-.5)*vec2(1.,.86)));c*=1.-v*mix(.105,.035,cinema);gl_FragColor=vec4(clamp(c,0.,1.),1.);}`);
 function storyPass(mat,target){storyQuad.material=mat;R.setRenderTarget(target);R.render(storyScreen,storyCam);}
-function storybookRender(){for(const p of [chibi,njOnline.remote?.root])p?.traverse(o=>{if(o.userData.njWorldMat)o.material=o.userData.njWorldMat});const oldTone=R.toneMapping,oldExp=R.toneMappingExposure;try{R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.02;if(storyQuality==='off'){R.render(sc,cam);return;}R.getDrawingBufferSize(storySize);const factor=storyQuality==='balanced'?.9:1,w=Math.max(1,Math.floor(storySize.x*factor)),h=Math.max(1,Math.floor(storySize.y*factor)),bw=Math.max(1,Math.floor(w/4)),bh=Math.max(1,Math.floor(h/4));if(storyFull.width!==w||storyFull.height!==h){storyFull.setSize(w,h);storyBlurA.setSize(bw,bh);storyBlurB.setSize(bw,bh);}R.setRenderTarget(storyFull);R.render(sc,cam);storyPass(storyExtract,storyBlurA);storyBlur.uniforms.image.value=storyBlurA.texture;storyBlur.uniforms.stepUV.value.set(1.6/bw,0);storyPass(storyBlur,storyBlurB);storyBlur.uniforms.image.value=storyBlurB.texture;storyBlur.uniforms.stepUV.value.set(0,1.6/bh);storyPass(storyBlur,storyBlurA);storyComposite.uniforms.pixel.value.set(1/w,1/h);storyComposite.uniforms.night.value=skyU.night.value;storyComposite.uniforms.strength.value=.09+skyU.night.value*.12;storyComposite.uniforms.cinema.value=skyWatching?1:0;storyPass(storyComposite,null);}finally{R.setRenderTarget(null);R.toneMapping=oldTone;R.toneMappingExposure=oldExp;}}
+function storybookRender(){const oldTone=R.toneMapping,oldExp=R.toneMappingExposure;try{R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.02;if(storyQuality==='off'){R.render(sc,cam);return;}R.getDrawingBufferSize(storySize);const factor=storyQuality==='balanced'?.9:1,w=Math.max(1,Math.floor(storySize.x*factor)),h=Math.max(1,Math.floor(storySize.y*factor)),bw=Math.max(1,Math.floor(w/4)),bh=Math.max(1,Math.floor(h/4));if(storyFull.width!==w||storyFull.height!==h){storyFull.setSize(w,h);storyBlurA.setSize(bw,bh);storyBlurB.setSize(bw,bh);}R.setRenderTarget(storyFull);R.render(sc,cam);storyPass(storyExtract,storyBlurA);storyBlur.uniforms.image.value=storyBlurA.texture;storyBlur.uniforms.stepUV.value.set(1.6/bw,0);storyPass(storyBlur,storyBlurB);storyBlur.uniforms.image.value=storyBlurB.texture;storyBlur.uniforms.stepUV.value.set(0,1.6/bh);storyPass(storyBlur,storyBlurA);storyComposite.uniforms.pixel.value.set(1/w,1/h);storyComposite.uniforms.night.value=skyU.night.value;storyComposite.uniforms.strength.value=.09+skyU.night.value*.12;storyComposite.uniforms.cinema.value=skyWatching?1:0;storyPass(storyComposite,null);}finally{R.setRenderTarget(null);R.toneMapping=oldTone;R.toneMappingExposure=oldExp;}}
 const storyQualityButton=$('storybookQuality');function storyQualityLabel(){storyQualityButton.textContent='✨ Gráficos: '+({enchanted:'encantado',balanced:'equilibrado',off:'leve'}[storyQuality]);}function applyStoryQuality(){R.setPixelRatio(Math.min(devicePixelRatio,storyQuality==='off'?1:storyQuality==='balanced'?1.25:1.6));R.shadowMap.enabled=SH&&storyQuality!=='off';R.shadowMap.needsUpdate=true;rs();storyQualityLabel()}
 applyStoryQuality();storyQualityButton.onclick=()=>{storyQuality=({enchanted:'balanced',balanced:'off',off:'enchanted'}[storyQuality]);try{localStorage.setItem('njStoryQuality',storyQuality)}catch(_){}applyStoryQuality();};
 // Cooler fill light, warm key, and softer shadow contrast throughout the day.
@@ -1952,7 +1952,6 @@ function glassesD(g,girl,opt){
  dcurve(g,frame,[[-.051,.012,-.363],[0,.032,-.371],[.051,.012,-.363]],.0075,14)
 }
 const torsoR=[[-.0,.001,.001,.04],[.027,.20,.139,.04],[.12,.242,.17,.035],[.29,.262,.177,.032],[.43,.244,.158,.03],[.49,.19,.125,.022],[.517,.1,.095,.014],[.52,.001,.001,.014]];
-const njClothMaterials=new Map();
 function dollOutfit(g,arms,legs,girl,skin,opt){
  const shirt=opt.topColor,pants=opt.bottomColor,stitch=wardTint(pants,.28),shoe=opt.shoeColor,sole=wardShade(shoe,.76),sleeve=opt.top!=='tank',long=['sweater','hoodie','cardigan','knit'].includes(opt.top),skirtStyle=['skirt','pleated','floralSkirt'].includes(opt.bottom);
  const trim=wardShade(shirt,.86),edge=wardTint(shirt,.20);
@@ -2006,7 +2005,6 @@ function dollOutfit(g,arms,legs,girl,skin,opt){
   if(!['loafers','maryjane','flats'].includes(opt.shoes))for(let j=0;j<3;j++)dcurve(l,wardTint(shoe,.30),[[-.061,-.403-j*.008,-.047-j*.033],[0,-.39-j*.009,-.053-j*.033],[.061,-.403-j*.008,-.047-j*.033]],.006,12);
  }
  // Clothing-only fill: preserve original skin, hair and facial materials.
- const skinMat=dollMat(skin);const clothes=[shirtG,bottom,...arms,...legs];for(const group of clothes)group.traverse(o=>{if(!o.isMesh||!o.material||o.material===skinMat||o.material.color?.equals(skinMat.color))return;const base=o.material;if(!base.isMeshStandardMaterial)return;let m=njClothMaterials.get(base);if(!m){m=base.clone();m.emissive.copy(base.color);m.emissiveIntensity=.12;njClothMaterials.set(base,m)}o.material=m;});
 }
 
 function wardAccessories(g,body,opt){
@@ -2031,11 +2029,10 @@ function dollBake(root){
  }
  for(const b of batches.values()){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3));if(b.c.length)g.setAttribute('color',new THREE.Float32BufferAttribute(b.c,3));g.setIndex(b.i);dmesh(root,g,b.mat)}
 }
-const njAvatarReadable=new Map();
 function createDoll(who,opt=wardStore[who],parents=dollParts){const girl=who==='Namorida',cfg=wardClean(who,opt),skin=cfg.skin,parts=parents.map(parent=>{const g=new THREE.Group();parent.add(g);return g});
  parts[0].name='Cabeça';const face=new THREE.Group(),hair=new THREE.Group(),glasses=new THREE.Group(),acc=new THREE.Group();face.name='Rosto';hair.name='Cabelo';glasses.name='Óculos';acc.name='Acessórios';parts[0].add(face,hair,glasses,acc);
  pictFace(face,girl,skin,cfg);makeHair(hair,girl,cfg);if(['cap','beanie'].includes(cfg.accessory)&&['curls','side','bun','pony'].includes(cfg.hair))hair.scale.set(.95,.87,.86);glassesD(glasses,girl,cfg);dollOutfit(parts[1],parts.slice(2,4),parts.slice(4,6),girl,skin,cfg);wardAccessories(acc,parts[1],cfg);
- for(const g of [face,hair,glasses,acc,parts[1],...parts.slice(2)])dollBake(g);for(const p of parts)p.traverse(o=>{if(!o.isMesh)return;o.receiveShadow=false;const base=o.material;if(!base?.isMeshStandardMaterial)return;let m=njAvatarReadable.get(base);if(!m){m=base.clone();m.color.copy(base.color).convertLinearToSRGB().multiplyScalar(.88);m.emissive.copy(m.color);m.emissiveIntensity=.10;njAvatarReadable.set(base,m)}if(parents===dollParts||parents[0]?.parent?.parent!==undefined){o.userData.njWorldMat=m;o.userData.njOriginalMat=base;}});return parts;
+ for(const g of [face,hair,glasses,acc,parts[1],...parts.slice(2)])dollBake(g);return parts;
 }
 function wardDispose(parts){for(const p of parts||[]){p.traverse(o=>{if(o.isMesh){if(o.geometry!==dollSphere)o.geometry.dispose();if(o.material.vertexColors)o.material.dispose()}});p.parent?.remove(p)}}
 function profileApply(who,rebuild=false){
@@ -2611,7 +2608,7 @@ function njSnapshot(){
   const meal=picnicEating;
   return {
     role:njOnline.role,session:njOnline.sessionId,seq:++njOnline.serial,
-    rig:njRig().map(njTransform), outfit:wardClean(me,wardStore[me]),
+    rig:njRig().map((o,i)=>{const t=njTransform(o);if(i===0){t[0]=njRound(px);t[2]=njRound(pz)}return t}), outfit:wardClean(me,wardStore[me]),
     land, hold:carryRoot.visible&&carrying&&njCarriedData?{kind:'bouquet',data:njCarriedData}:foodHeldRoot.visible&&held?{kind:'food',type:held.type,design:held.design}:null,
     accessory:waterCan.visible?'water':net.visible?'net':snackHand.visible&&meal?(meal.kind==='tea'?'tea':'berry'):null,
     snack:snackHand.visible&&meal?njTransform(snackHand):null
@@ -2670,6 +2667,7 @@ function njReceivePose(p){
   if(njOnline.peerSession===p.session&&p.seq<=njOnline.peerSeq)return;
   if(njOnline.peerSession!==p.session){if(njOnline.peerSession&&njPeerHere())return;njDropRemote();njOnline.peerSession=p.session;njOnline.peerSeq=-1}
   njOnline.peerSeq=p.seq;njOnline.lastPeer=performance.now();
+  const existing=njOnline.remote; if(existing?.target&&existing.land===p.land){const prev=existing.target[0].p,next=new THREE.Vector3(...p.rig[0].slice(0,3));if(Math.hypot(next.x-prev.x,next.z-prev.z)>4){const pending=existing.jumpCandidate;if(!pending||Math.hypot(next.x-pending.x,next.z-pending.z)>2){existing.jumpCandidate=next;return}existing.jumpCandidate=null}else existing.jumpCandidate=null;}
   let f=njOnline.remote;const cfg=wardClean(p.role,p.outfit),outfit=JSON.stringify(cfg);
   if(!f){f=njOnline.remote=njRemoteCreate(p.role,cfg)}
   else if(f.outfit!==outfit){wardDispose(f.parts);f.parts=createDoll(p.role,cfg,[f.head,f.body,...f.arms,...f.legs]);f.outfit=outfit}
@@ -2697,7 +2695,7 @@ function njOnlineFrame(){
   const now=performance.now();if(!njPeerHere()){njDropRemote();return}
   f.root.visible=f.land===land;f.name.visible=f.root.visible;
   const k=1-Math.exp(-Math.min(.1,Math.max(.001,(now-(f.frame||now-16))/1000))*13);f.frame=now;
-  [f.root,f.body,f.head,...f.arms,...f.legs].forEach((o,i)=>{const t=f.target[i];if(i===0&&o.position.distanceTo(t.p)>7)o.position.copy(t.p);else o.position.lerp(t.p,k);o.quaternion.slerp(t.q,k);o.scale.lerp(t.s,k)});
+  [f.root,f.body,f.head,...f.arms,...f.legs].forEach((o,i)=>{const t=f.target[i];o.position.lerp(t.p,k);o.quaternion.slerp(t.q,k);o.scale.lerp(t.s,k)});
   f.root.updateMatrixWorld(true);const above=new THREE.Vector3().setFromMatrixPosition(f.root.matrixWorld);above.y+=1.75;f.name.position.copy(above);
   if(f.emote){f.emote.visible=f.root.visible;f.emote.position.copy(above);f.emote.position.y+=.30;if(now>f.emoteUntil){njRemoveName(f.emote);f.emote=null}else if(f.wave){f.arms[1].rotation.set(1.9,0,-.75+.26*Math.sin(now/90))}}
   if(njOnline.waveUntil>now&&gardenMouseAllowed()){chibiArms[1].rotation.set(1.9,0,-.75+.26*Math.sin(now/90))}
@@ -2767,7 +2765,7 @@ setInterval(()=>{
   if(njOnline.lastPeer&&now-njOnline.lastPeer>7000){njOnline.lastPeer=0;njDropRemote()}
   if(now-njOnline.lastSent>=125){
     const p=njSnapshot(),core=JSON.stringify([p.rig,p.outfit,p.land,p.hold,p.accessory,p.snack,p.busy,p.pairMotion,p.pairInput,p.activity]);
-    if(core!==njOnline.core||now-njOnline.lastSent>=2000){njOnline.core=core;njOnline.lastSent=now;njSend('pose',p)}
+    if(core!==njOnline.core||now-njOnline.lastSent>=500){njOnline.core=core;njOnline.lastSent=now;njSend('pose',p)}
   }
   if(now-njOnline.lastWorldFetch>4000){njOnline.lastWorldFetch=now;njFetchWorld()}
   if(now-njOnline.lastGiftFetch>6000){njOnline.lastGiftFetch=now;njFetchGifts()}
