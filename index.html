@@ -2742,7 +2742,7 @@ setInterval(()=>{
   const now=performance.now();njWorldObjects();njQuestUI();if(njShared.ready&&now-(njShared.lastPoll||0)>2800){njShared.lastPoll=now;njSharedFetch()}
   if(njOnline.lastPeer&&now-njOnline.lastPeer>7000){njOnline.lastPeer=0;njDropRemote()}
   if(now-njOnline.lastSent>=125){
-    const p=njSnapshot(),core=JSON.stringify([p.rig,p.outfit,p.land,p.hold,p.accessory,p.snack,p.busy,p.pairMotion,p.activity]);
+    const p=njSnapshot(),core=JSON.stringify([p.rig,p.outfit,p.land,p.hold,p.accessory,p.snack,p.busy,p.pairMotion,p.pairInput,p.activity]);
     if(core!==njOnline.core||now-njOnline.lastSent>=2000){njOnline.core=core;njOnline.lastSent=now;njSend('pose',p)}
   }
   if(now-njOnline.lastWorldFetch>4000){njOnline.lastWorldFetch=now;njFetchWorld()}
@@ -2900,14 +2900,14 @@ const njPairStyle=document.createElement('style');njPairStyle.textContent='#njPa
 document.head.append(njPairStyle);
 njPairToggle.onclick=()=>{njPairPanel.hidden=!njPairPanel.hidden;syncMouseLock()};
 function njPairValue(){
- const row=njSharedRow('pair'),p=row?.value;if(!p||!Object.hasOwn(njPairDur,p.kind)||!['request','active'].includes(p.status)||p.land!==land)return null;
+ const row=njSharedRow('pair'),p=row?.value;if(Number(row?.revision)===njPair.ignoredRevision)return null;if(!p||!Object.hasOwn(njPairDur,p.kind)||!['request','active'].includes(p.status)||p.land!==land)return null;
  const at=Date.parse(row.updated_at),age=njSyncTime()-at;if(!Number.isFinite(age)||age< -4000||age>(p.status==='request'?18000:njPairDur[p.kind]+1500))return null;
  if(!p.sessions||p.sessions[njOnline.role]!==njOnline.sessionId||p.sessions[njOther()]!==njOnline.peerSession)return null;
  if(p.status==='active'&&(!p.m||![p.m.x,p.m.z,p.heading,p.axis].every(Number.isFinite)||!['Namorido','Namorida'].every(r=>p.origins?.[r]&&[p.origins[r].x,p.origins[r].z,p.origins[r].a].every(Number.isFinite))))return null;
  return {...p,at,age,revision:Number(row.revision)}
 }
 const njPairBaseAllowed=gardenMouseAllowed;
-gardenMouseAllowed=function(){return njPairPanel.hidden&&!njPairValue()?.status&&!njPair.active&&njPairBaseAllowed()};
+gardenMouseAllowed=function(){return njPairBaseAllowed()&&((njPairValue()?.status==='active')||(!njPairValue()&&!njPair.active&&njPairPanel.hidden))};
 function njPairIdle(){return mode==='w'&&njPairBaseAllowed()&&!picnicRest&&!skyRest&&!decorMode&&!carrying&&!foodHeldRoot.visible&&!actPhoto&&njPeerHere()&&njOnline.remote?.land===land}
 function njPairNear(){const f=njOnline.remote;return f&&Math.hypot(px-f.root.position.x,pz-f.root.position.z)<2.7}
 function njPairOrigin(){return {x:px,z:pz,a:chibi.rotation.y}}
@@ -2921,7 +2921,7 @@ function njPairSafe(x,z,r=.40){
  return true
 }
 function njPairTargets(kind,m,heading,axis,sepOverride){
- const side=kind==='hand'||kind==='picnic'||kind==='stars',d=sepOverride||(kind==='kiss'?.68:kind==='hug'?.72:kind==='dance'?.88:kind==='stars'?1.35:.88);
+ const side=kind==='hand'||kind==='picnic'||kind==='stars',d=sepOverride||(kind==='kiss'?.54:kind==='hug'?.50:kind==='dance'?.88:kind==='stars'?1.35:.88);
  const ux=side?Math.cos(heading):Math.cos(axis),uz=side?-Math.sin(heading):Math.sin(axis);
  return {Namorido:{x:m.x-ux*d/2,z:m.z-uz*d/2,a:side?heading:Math.atan2(-ux,-uz)},Namorida:{x:m.x+ux*d/2,z:m.z+uz*d/2,a:side?heading:Math.atan2(ux,uz)}}
 }
@@ -2948,13 +2948,13 @@ async function njPairAnswer(accept){
 }
 async function njPairEnd(){
  const p=njPairValue();if(!p||njPair.busy){njPairPanel.hidden=true;return}
- njPair.busy=true;const row=await njSharedWrite('pair',{status:'ended',kind:p.kind,land,sessions:p.sessions,from:p.from},p.revision);njPair.busy=false;if(!row)toast('Não consegui terminar a interação.');else{njPairReset();njPairPanel.hidden=true;syncMouseLock()}
+ njPair.busy=true;const row=await njSharedWrite('pair',{status:'ended',kind:p.kind,land,sessions:p.sessions,from:p.from},p.revision);njPair.busy=false;if(!row){if(njPairValue()?.revision===p.revision)toast('Não consegui terminar a interação.')}else if(njPair.active?.revision===p.revision||!njPair.active){njPairReset();njPairPanel.hidden=true;syncMouseLock()}
 }
 $('njPairSky').onclick=()=>{njPair.sky=!njPair.sky;$('njPairSky').textContent=njPair.sky?'Ver nós dois':'Olhar para o céu'};
 $('njPairYes').onclick=()=>njPairAnswer(true);$('njPairNo').onclick=()=>njPairAnswer(false);$('njPairCancel').onclick=njPairEnd;
 function njPairReset(){
  if(!njPair.active)return;njPair.active=null;njPair.walk=null;njPair.ended=false;njPair.last=null;njPairPanel.hidden=true;njPair.sky=false;njPairHeart.visible=false;
- chibi.rotation.set(0,chibi.rotation.y,0,'YXZ');chibiHead.position.set(0,1.48,.02);chibiHead.rotation.set(0,0,0);chibiBody.position.y=0;chibiBody.rotation.set(0,0,0);chibiLegs.forEach(l=>l.rotation.set(0,0,0));chibiArms.forEach((l,i)=>l.rotation.set(0,0,i===0?-.025:.025));
+ chibi.rotation.set(0,chibi.rotation.y,0,'YXZ');chibiHead.position.set(0,1.48,.02);chibiHead.rotation.set(0,0,0);chibiBody.position.y=0;chibiBody.rotation.set(0,0,0);chibiLegs.forEach(l=>l.rotation.set(0,0,0));chibiArms.forEach((l,i)=>{l.rotation.set(0,0,i===0?-.025:.025);l.scale.setScalar(1)});
  chibi.position.set(px,picnicGround(px,pz),pz);chibi.scale.setScalar(.72);chibiHead.visible=!firstPerson;gardenCamera.ready=false;
  if(njPair.first&&!firstPerson)$('cameraMode').click();njPair.first=false;syncMouseLock();
 }
@@ -2963,11 +2963,28 @@ function njPairUpdateUI(){
  if(p&&njPair.seen!==p.revision){njPair.seen=p.revision;njPairPanel.hidden=false;if(p.status==='request'&&p.from!==njOnline.role){soundChime();toast(njOther()+' quer '+njPairLabels[p.kind].toLowerCase()+' ♡')}}
  if(!p&&njPair.active){njPairReset();njPairPanel.hidden=true}
  if(!p&&!njPairNear()&&!njPairPanel.hidden)njPairPanel.hidden=true;
- if(p){njOnlineActions.hidden=false;$('njPairChoices').hidden=true;$('njPairReply').hidden=!(p.status==='request'&&p.from!==njOnline.role);$('njPairCancel').hidden=p.status==='request'&&p.from!==njOnline.role;$('njPairMessage').textContent=p.status==='request'?(p.from===njOnline.role?'Aguardando '+njOther()+'…':njOther()+' quer '+njPairLabels[p.kind].toLowerCase()+'.'):(p.kind==='hand'?(p.from===njOnline.role?'Caminhe com WASD ou o joystick.':'Seu amor guia o passeio.'):'Um momento só de vocês ♡');njPairPanel.hidden=false}
+ if(p){njOnlineActions.hidden=false;$('njPairChoices').hidden=true;$('njPairReply').hidden=!(p.status==='request'&&p.from!==njOnline.role);$('njPairCancel').hidden=p.status==='request'&&p.from!==njOnline.role;$('njPairMessage').textContent=p.status==='request'?(p.from===njOnline.role?'Aguardando '+njOther()+'…':njOther()+' quer '+njPairLabels[p.kind].toLowerCase()+'.'):(p.kind==='hand'?'Qualquer um pode guiar com WASD ou o joystick.':'Ande para sair da interação ♡');}
  else{$('njPairChoices').hidden=false;$('njPairReply').hidden=true;$('njPairCancel').hidden=true;$('njPairMessage').textContent='';}
 }
 const njOnlineUIWithPair=njOnlineUI;njOnlineUI=function(){njOnlineUIWithPair();if(!njOnline.connected||!njShared.ready)return;njPairUpdateUI()};
 function njAngle(a,b,t){return a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t}
+function njPairPoint(t,x,y,z){
+ return new THREE.Vector3(x*.72,y*.72,z*.72).applyAxisAngle(new THREE.Vector3(0,1,0),t.a).add(new THREE.Vector3(t.x,picnicGround(t.x,t.z),t.z));
+}
+function njPairAim(arm,sign,target,amount){
+ if(amount<=0)return;
+ arm.parent.updateWorldMatrix(true,false);
+ const desired=arm.parent.worldToLocal(target.clone()).sub(arm.position);
+ const rest=new THREE.Vector3(sign*.042,-.409,-.025),baseQ=arm.quaternion.clone();
+ const reach=cl(desired.length()/rest.length(),.80,1.30);
+ const q=new THREE.Quaternion().setFromUnitVectors(rest.clone().normalize(),desired.normalize());
+ arm.quaternion.copy(baseQ).slerp(q,amount);arm.scale.setScalar(1+(reach-1)*amount);
+}
+function njPairInput(){
+ let m=0,s=0;if(keys.KeyW||keys.ArrowUp)m++;if(keys.KeyS||keys.ArrowDown)m--;if(keys.KeyD||keys.ArrowRight)s++;if(keys.KeyA||keys.ArrowLeft)s--;
+ if(stick){s+=cl((stick.x-stick.x0)/40,-1,1);m+=cl(-(stick.y-stick.y0)/40,-1,1)}
+ const n=Math.max(1,Math.hypot(m,s)),a=gardenCamera.angle;return {dx:(-Math.sin(a)*m+Math.cos(a)*s)/n,dz:(-Math.cos(a)*m-Math.sin(a)*s)/n};
+}
 function njPairPose(rig,p,role,clock,override){
  const [root,body,head,left,right,legL,legR]=rig,other=role==='Namorido'?'Namorida':'Namorido',side=role==='Namorido'?-1:1;
  const kind=p.kind,elapsed=Math.max(0,(clock-p.at-1100)/1000),duration=(njPairDur[kind]-1100)/1000;
@@ -2975,30 +2992,56 @@ function njPairPose(rig,p,role,clock,override){
  const amount=approach*(1-out);
  let targets=override||njPairTargets(kind,p.m,p.heading,p.axis),t=targets[role],o=targets[other],orig=p.origins[role];
  const close=THREE.MathUtils.smoothstep(elapsed,1,1.6)*(1-out),step=Math.sin(elapsed*14),stride=(approach<1?(1-approach)*.8:0);
- const x=THREE.MathUtils.lerp(orig.x,t.x,approach),z=THREE.MathUtils.lerp(orig.z,t.z,approach);
+ const retreat=kind==='hug'||kind==='kiss'?out*.22:0;
+ const x=THREE.MathUtils.lerp(orig.x,t.x,approach)+(t.x-o.x)*retreat,z=THREE.MathUtils.lerp(orig.z,t.z,approach)+(t.z-o.z)*retreat;
  root.position.set(x,picnicGround(x,z)+Math.abs(step)*stride*.04,z);root.rotation.set(0,njAngle(orig.a,t.a,approach),0,'YXZ');root.scale.setScalar(.72);
+ // Restore the rig's true joint locations on both clients before solving contact.
+ left.position.set(-.247,1.02,.018);right.position.set(.247,1.02,.018);left.scale.setScalar(1);right.scale.setScalar(1);
+ legL.position.set(-.132,.56,.01);legR.position.set(.132,.56,.01);
+
  body.position.y=0;body.rotation.set(0,0,0);head.position.set(0,1.48,.02);head.rotation.set(0,0,0);
  left.rotation.set(-step*.12*stride,0,-.025);right.rotation.set(step*.12*stride,0,.025);legL.rotation.set(step*.22*stride,0,0);legR.rotation.set(-step*.22*stride,0,0);
  legL.position.y=legR.position.y=.56;
  const breathing=Math.sin(elapsed*2.4)*.012*close;
  if(kind==='hug'||kind==='kiss'){
-   // Arm sweep wraps around the shoulders, with an offset to keep the two hands from sharing a point.
-   const hugging=kind==='hug',lift=hugging?1.46:.98;
-   left.rotation.set(lift*close,0,-.35*close-.025);right.rotation.set(lift*close,0,.35*close+.025);
-   body.rotation.z=side*.045*close;
-   head.rotation.z=side*(hugging?.17:.23)*close;
-   head.rotation.x=(hugging?.03:-.08)*close;
-   // Nose clearance is preserved by a small lateral offset in the kiss.
-   if(!hugging){head.position.x=side*.035*close;head.position.z=.02-.035*close}
-   else head.position.z=.02+.02*close;
+   const hugging=kind==='hug';
+   // Opposite head offsets leave room for the hair and noses; lean into the gesture.
+   if(hugging){
+     head.position.x=.15*close;head.position.z=.02+.035*close;
+     head.rotation.y=.34*close;head.rotation.z=-.15*close;
+     body.rotation.z=.035*close;
+   }else{
+     head.position.z=.02-.044*close;head.rotation.x=.24*close;
+     head.rotation.y=.15*close;head.rotation.z=-.34*close;
+     head.position.x=.019*close;
+   }
    body.position.y=breathing;
+   if(!hugging&&close>0){
+     // Solve the lip contact in world space, compensating for the terrain height and head tilt.
+     const middle=new THREE.Vector3((t.x+o.x)*.5,(picnicGround(t.x,t.z)+picnicGround(o.x,o.z))*.5+1.399*.72,(t.z+o.z)*.5);
+     middle.x+=(t.x-o.x)*.012;middle.z+=(t.z-o.z)*.012;
+     body.updateWorldMatrix(true,false);
+     const offset=new THREE.Vector3(0,-.188,-.292).applyQuaternion(head.quaternion);
+     const wanted=body.worldToLocal(middle).sub(offset);
+     const delta=wanted.sub(head.position);if(delta.length()>.19)delta.setLength(.19);
+     head.position.addScaledVector(delta,close);
+   }
+   // Every hand is aimed at a real contact point in the partner's body coordinate system.
+   // Same local side on the opposite-facing partner would cross the chest: use opposite side.
+   njPairAim(left,-1,njPairPoint(o,.225,hugging?1.0:.86,hugging?-.145:-.18),close);
+   njPairAim(right,1,njPairPoint(o,-.225,hugging?.94:.82,hugging?-.145:-.18),close);
  }else if(kind==='hand'||kind==='dance'){
    const walk=kind==='hand'&&override?.walking?1:0;
    if(walk){const v=Math.sin(elapsed*13);root.position.y+=Math.abs(v)*.065;legL.rotation.x=v*.23;legR.rotation.x=-v*.23}
    if(kind==='dance'){const v=Math.sin(elapsed*4.1);root.position.y+=Math.abs(v)*.055*close;body.rotation.z=side*v*.12*close;legL.rotation.x=.13*v*close;legR.rotation.x=-.13*v*close;head.rotation.z=-body.rotation.z*.8}
    // Aim the inner hand toward the common point instead of extending it through the partner.
    const inner=role==='Namorido'?right:left, outer=role==='Namorido'?left:right;
-   if(kind==='hand'){inner.rotation.z=side===-1?1.02*close:-1.02*close;inner.rotation.x=.09*close;outer.rotation.x=walk?step*.17:0}
+   if(kind==='hand'){
+     // Both models reach the same midpoint, slightly ahead of their hips.
+     const mid={x:(t.x+o.x)*.5,z:(t.z+o.z)*.5,a:t.a};
+     const contact=njPairPoint(mid,0,.69,-.10);contact.y=(picnicGround(t.x,t.z)+picnicGround(o.x,o.z))*.5+.69*.72+(walk?Math.abs(Math.sin(elapsed*13))*.065:0);
+     njPairAim(inner,role==='Namorido'?1:-1,contact,close);outer.rotation.x=walk?step*.17:0;
+   }
    else{left.rotation.set(1.08*close,0,-.13*close);right.rotation.set(1.08*close,0,.13*close)}
  }else if(kind==='picnic'){legL.rotation.x=legR.rotation.x=1.48*close;left.rotation.x=right.rotation.x=.30*close;root.position.y-=.05*close;head.rotation.y=-side*.35*close;head.rotation.z=side*.10*close}
  else if(kind==='stars'){root.rotation.x=Math.PI/2*close;root.position.y+=.35*close;left.rotation.z=-.13*close;right.rotation.z=.13*close;head.rotation.y=-side*.35*close}
@@ -3007,10 +3050,10 @@ function njPairPose(rig,p,role,clock,override){
 function njHandTargets(p,dt){
  if(!njPair.walk)njPair.walk={m:{...p.m},heading:p.heading,walking:false};
  const w=njPair.walk;if(p.from===njOnline.role){
-  let m=0,s=0;if(keys.KeyW||keys.ArrowUp)m++;if(keys.KeyS||keys.ArrowDown)m--;if(keys.KeyD||keys.ArrowRight)s++;if(keys.KeyA||keys.ArrowLeft)s++;
-  if(stick){s+=cl((stick.x-stick.x0)/40,-1,1);m+=cl(-(stick.y-stick.y0)/40,-1,1)}
-  const n=Math.max(1,Math.hypot(m,s)),a=gardenCamera.angle,dx=(-Math.sin(a)*m+Math.cos(a)*s)/n,dz=(-Math.cos(a)*m-Math.sin(a)*s)/n;w.walking=Math.hypot(dx,dz)>.04;
-  if(w.walking&&p.age>2300){const h=njAngle(w.heading,Math.atan2(-dx,-dz),1-Math.exp(-dt*5)),c={x:w.m.x+dx*dt*2.25,z:w.m.z+dz*dt*2.25},t=njPairTargets('hand',c,h,p.axis);if(Object.values(t).every(q=>njPairSafe(q.x,q.z))&&Math.abs(H(t.Namorido.x,t.Namorido.z)-H(t.Namorida.x,t.Namorida.z))<.12){w.m=c;w.heading=h}else w.walking=false}
+  let {dx,dz}=njPairInput();const remote=njOnline.remote?.pairInput;
+  if(Math.hypot(dx,dz)<.04&&remote?.rev===p.revision&&performance.now()-remote.received<2600){dx=remote.dx;dz=remote.dz}
+  w.walking=Math.hypot(dx,dz)>.04;
+  if(w.walking&&p.age>2100){const h=njAngle(w.heading,Math.atan2(-dx,-dz),1-Math.exp(-dt*5)),c={x:w.m.x+dx*dt*2.25,z:w.m.z+dz*dt*2.25},t=njPairTargets('hand',c,h,p.axis);if(Object.values(t).every(q=>njPairSafe(q.x,q.z))&&Math.abs(H(t.Namorido.x,t.Namorido.z)-H(t.Namorida.x,t.Namorida.z))<.12){w.m=c;w.heading=h}else w.walking=false}
  }else{
   const q=njOnline.remote?.pairMotion;if(q&&q.rev===p.revision&&Number.isFinite(q.x)&&Number.isFinite(q.z)&&Math.hypot(q.x,q.z)<39&&Number.isFinite(q.heading)){const k=1-Math.exp(-dt*12);w.m.x+=(q.x-w.m.x)*k;w.m.z+=(q.z-w.m.z)*k;w.heading=njAngle(w.heading,q.heading,k);w.walking=!!q.walking}
  }
@@ -3018,7 +3061,10 @@ function njHandTargets(p,dt){
 }
 function njPairLocalTick(dt){
  const p=njPairValue();if(!p||p.status!=='active'||!njPeerHere()){if(njPair.active)njPairReset();return false}
- if(!njPair.active||njPair.active.revision!==p.revision){njPairReset();njPair.active=p;njPair.first=firstPerson;if(firstPerson)$('cameraMode').click();chibiHead.visible=true;for(const k in keys)keys[k]=0;stick=null;sk.style.display='none';syncMouseLock()}
+ if(!njPair.active||njPair.active.revision!==p.revision){njPairReset();njPair.active=p;njPair.first=firstPerson;if(firstPerson)$('cameraMode').click();chibiHead.visible=true;syncMouseLock()}
+ if(p.kind!=='hand'&&Math.hypot(...Object.values(njPairInput()))>.08){
+   const saved={...keys},savedStick=stick;njPairEnd();njPair.ignoredRevision=p.revision;njPairReset();Object.assign(keys,saved);stick=savedStick;if(stick)sk.style.display='block';return false;
+ }
  const clock=njSyncTime(),targets=p.kind==='hand'?njHandTargets(p,dt):null;
  const pos=njPairPose(njRig(),p,njOnline.role,clock,targets);px=pos.x;pz=pos.z;carryRoot.visible=false;foodHeldRoot.visible=false;chibiStride=0;
  njPair.last={p,targets,clock};followGarden(dt,0,0);if(njPair.sky&&p.kind==='stars'){const aim=new THREE.Vector3(px,H(px,pz)+.52,pz+Math.cos(p.heading)*.8);cam.position.lerp(aim,1-Math.exp(-dt*5));cam.lookAt(cam.position.clone().add(new THREE.Vector3(0,8,-.8)));}lightFollow();soundTick(targets?.walking?dt*2:0);flowerBatchTick();near=null;setGardenButton($('pick'),null);setGardenButton($('seatAction'),null);return true
@@ -3032,8 +3078,8 @@ const njPairLook=look;look=function(dt){
   if(d1<.60&&d1<d0-.0001){px=ox;pz=oz;chibi.position.x=px;chibi.position.z=pz;followGarden(dt,0,0)}
  }
 };
-const njPairSnapshot=njSnapshot;njSnapshot=function(){const p=njPairSnapshot();p.activity=actPane.hidden?'':(['cook','recipe','food','foodView','foodGift','recipeDone'].includes(actScreen)?'Cozinhando':['fish','fishCollection','fishView'].includes(actScreen)?'Pescando':actScreen==='paint'?'Pintando':'');p.busy=!njPairBaseAllowed()||!!picnicRest||!!skyRest||!!decorMode||carrying||foodHeldRoot.visible||!!njPair.active;p.pairMotion=njPair.active?.kind==='hand'&&njPair.active.from===njOnline.role&&njPair.walk?{rev:njPair.active.revision,x:njPair.walk.m.x,z:njPair.walk.m.z,heading:njPair.walk.heading,walking:njPair.walk.walking}:null;return p};
-const njPairReceivePose=njReceivePose;njReceivePose=function(p){njPairReceivePose(p);const f=njOnline.remote;if(f&&p?.role===njOther()&&p.session===njOnline.peerSession&&p.seq===njOnline.peerSeq){f.busy=!!p.busy;f.pairMotion=p.pairMotion||null;const activity=['Cozinhando','Pescando','Pintando'].includes(p.activity)?p.activity:'';if(f.activity!==activity){njRemoveName(f.name);f.name=njNameSprite(p.role+(activity?' · '+activity:''));if(activity)f.name.scale.x=1.75;f.activity=activity}}};
+const njPairSnapshot=njSnapshot;njSnapshot=function(){const p=njPairSnapshot();p.activity=actPane.hidden?'':(['cook','recipe','food','foodView','foodGift','recipeDone'].includes(actScreen)?'Cozinhando':['fish','fishCollection','fishView'].includes(actScreen)?'Pescando':actScreen==='paint'?'Pintando':'');p.busy=!njPairBaseAllowed()||!!picnicRest||!!skyRest||!!decorMode||carrying||foodHeldRoot.visible||!!njPair.active;p.pairInput=njPair.active?.kind==='hand'?{rev:njPair.active.revision,...njPairInput()}:null;p.pairMotion=njPair.active?.kind==='hand'&&njPair.active.from===njOnline.role&&njPair.walk?{rev:njPair.active.revision,x:njPair.walk.m.x,z:njPair.walk.m.z,heading:njPair.walk.heading,walking:njPair.walk.walking}:null;return p};
+const njPairReceivePose=njReceivePose;njReceivePose=function(p){njPairReceivePose(p);const f=njOnline.remote;if(f&&p?.role===njOther()&&p.session===njOnline.peerSession&&p.seq===njOnline.peerSeq){f.busy=!!p.busy;f.pairMotion=p.pairMotion||null;const q=p.pairInput;f.pairInput=q&&Number.isFinite(q.dx)&&Number.isFinite(q.dz)&&Math.hypot(q.dx,q.dz)<=1.01&&Number.isSafeInteger(q.rev)?{...q,received:performance.now()}:null;const activity=['Cozinhando','Pescando','Pintando'].includes(p.activity)?p.activity:'';if(f.activity!==activity){njRemoveName(f.name);f.name=njNameSprite(p.role+(activity?' · '+activity:''));if(activity)f.name.scale.x=1.75;f.activity=activity}}};
 const njPairHeart=njNameSprite('♡');njPairHeart.visible=false;njPairHeart.scale.set(.60,.165,1);
 const njPairRemoteFrame=njOnlineFrame;njOnlineFrame=function(){
  njPairRemoteFrame();const f=njOnline.remote,l=njPair.last,p=njPair.active;njPairHeart.visible=false;if(!f||!l||!p||l.p.revision!==p.revision||mode!=='w')return;
@@ -3042,13 +3088,6 @@ const njPairRemoteFrame=njOnlineFrame;njOnlineFrame=function(){
 const njPairActCan=actCanOpen;actCanOpen=function(){return !njPair.active&&!njPairValue()&&njPairActCan()};
 addEventListener('keydown',e=>{if(e.code==='Escape'&&!njPairPanel.hidden){if(njPairValue())njPairEnd();else{njPairPanel.hidden=true;syncMouseLock()}}},true);
 
-function njHandLeader(){return njPair.active?.kind==='hand'&&njPair.active.from===njOnline.role}
-addEventListener('keydown',e=>{if(njHandLeader()&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){keys[e.code]=1;e.preventDefault()}},true);
-let njHandPointer=null;
-cv.addEventListener('pointerdown',e=>{if(njHandLeader()&&e.pointerType!=='mouse'&&e.clientX<innerWidth*.55){njHandPointer=e.pointerId;stick={x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY};sk.style.display='block';sk.style.left=e.clientX-45+'px';sk.style.top=e.clientY-45+'px';cv.setPointerCapture(e.pointerId);e.preventDefault();e.stopImmediatePropagation()}},true);
-cv.addEventListener('pointermove',e=>{if(e.pointerId===njHandPointer&&stick){stick.x=e.clientX;stick.y=e.clientY;e.stopImmediatePropagation()}},true);
-function njHandPointerEnd(e){if(e.pointerId===njHandPointer){njHandPointer=null;stick=null;sk.style.display='none';e.stopImmediatePropagation()}}
-cv.addEventListener('pointerup',njHandPointerEnd,true);cv.addEventListener('pointercancel',njHandPointerEnd,true);
 $('hud').addEventListener('click',e=>{if(njPair.active&&e.target.closest('button')){e.preventDefault();e.stopImmediatePropagation()}},true);
 const njQuestButton=document.createElement('button');njQuestButton.textContent='🌷 Colher 6 flores juntos';$('njPairChoices').append(njQuestButton);
 const njQuestHud=document.createElement('button');njQuestHud.id='njQuestHud';njQuestHud.hidden=true;njQuestHud.style.cssText='position:fixed;top:calc(135px + env(safe-area-inset-top,0px));left:12px;z-index:16;border-radius:16px;background:#fff7df;color:#405b3e;border:1px solid #c6d4b5;padding:8px 10px;font:600 12px system-ui;max-width:160px;text-align:left';document.body.append(njQuestHud);
