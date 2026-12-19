@@ -2893,12 +2893,12 @@ const njPairDur={hug:5200,kiss:4000,hand:600000,dance:13000,picnic:600000,stars:
 const njPair={busy:false,active:null,last:null,first:false,walk:null,stop:false,seen:'',ended:false};
 const njPairPanel=document.createElement('section');njPairPanel.id='njPairPanel';njPairPanel.hidden=true;
 njPairPanel.innerHTML='<div id="njPairTitle">Juntinhos ♡</div><div id="njPairChoices"></div><div id="njPairMessage"></div><div id="njPairReply" hidden><button id="njPairYes">Aceitar ♡</button><button id="njPairNo">Agora não</button></div><button id="njPairSky" hidden>Olhar para o céu</button><button id="njPairCancel" hidden>Soltar / terminar</button>';
-document.body.append(njPairPanel);
+document.body.append(njPairPanel);njPairPanel.addEventListener('click',e=>{if(e.target.closest('button'))e.target.closest('button').blur()});njPairPanel.addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()});
 const njPairToggle=document.createElement('button');njPairToggle.textContent='♡ Juntinhos';njOnlineActions.append(njPairToggle);
 for(const [k,label] of Object.entries(njPairLabels)){const b=document.createElement('button');b.textContent=({hug:'🫂 ',kiss:'💋 ',hand:'🤝 ',dance:'♪ ',picnic:'🧺 ',stars:'🌙 '})[k]+label;b.onclick=()=>njPairRequest(k);$('njPairChoices').append(b)}
 const njPairStyle=document.createElement('style');njPairStyle.textContent='#njPairPanel[hidden],#njPairPanel [hidden]{display:none!important}#njPairPanel{position:fixed;right:12px;top:calc(225px + env(safe-area-inset-top,0px));z-index:45;background:#fff8e9f5;color:#354e41;border:1px solid #c6d4bd;border-radius:19px;padding:12px;box-shadow:0 8px 28px #24382f35;width:min(232px,calc(100vw - 24px));max-height:55dvh;overflow:auto;font:600 13px system-ui}#njPairTitle{font:600 20px Georgia;margin-bottom:8px}#njPairChoices{display:grid;grid-template-columns:1fr;gap:6px}#njPairPanel button{color:#354d3c;background:#e7eddd;border:1px solid #cbd7c1;border-radius:12px;padding:9px 10px;text-align:left;font:600 13px system-ui;cursor:pointer}#njPairPanel button:hover{background:#f8e1db}#njPairReply{display:flex;gap:5px}#njPairMessage{line-height:1.4;margin:8px 0}#njPairCancel{width:100%;text-align:center!important}#njPairYes{background:#477655!important;color:white!important} @media(max-height:650px){#njPairPanel{top:130px;max-height:54dvh}}';
 document.head.append(njPairStyle);
-njPairToggle.onclick=()=>{njPairPanel.hidden=!njPairPanel.hidden;syncMouseLock()};
+njPairToggle.onclick=()=>{setHudMenu(false);njPairPanel.hidden=!njPairPanel.hidden;njPairToggle.blur()};
 function njPairValue(){
  const row=njSharedRow('pair'),p=row?.value;if(Number(row?.revision)===njPair.ignoredRevision)return null;if(!p||!Object.hasOwn(njPairDur,p.kind)||!['request','active'].includes(p.status)||p.land!==land)return null;
  const at=Date.parse(row.updated_at),age=njSyncTime()-at;if(!Number.isFinite(age)||age< -4000||age>(p.status==='request'?18000:njPairDur[p.kind]+1500))return null;
@@ -2930,7 +2930,7 @@ async function njPairRequest(kind){
  const f=njOnline.remote;if(f.busy){toast('Seu amor está ocupado agora.');return}
  const origins={[njOnline.role]:njPairOrigin(),[njOther()]:njPairPeerOrigin()};
  njPair.busy=true;const row=await njSharedWrite('pair',{kind,status:'request',from:njOnline.role,land,sessions:{[njOnline.role]:njOnline.sessionId,[njOther()]:njOnline.peerSession},origins});njPair.busy=false;
- if(!row)toast('Outro convite chegou primeiro.');else{njPairPanel.hidden=false;syncMouseLock()}
+ if(!row)toast('Outro convite chegou primeiro.');else{njPairPanel.hidden=false}
 }
 async function njPairAnswer(accept){
  const p=njPairValue();if(!p||p.status!=='request'||p.from===njOnline.role||njPair.busy)return;
@@ -2962,7 +2962,7 @@ function njPairUpdateUI(){
  const p=njPairValue(),peer=njPeerHere();$('njPairSky').hidden=!(p?.status==='active'&&p.kind==='stars');if(!peer||!njOnline.role){njPairPanel.hidden=true;return}
  if(p&&njPair.seen!==p.revision){njPair.seen=p.revision;njPairPanel.hidden=false;if(p.status==='request'&&p.from!==njOnline.role){soundChime();toast(njOther()+' quer '+njPairLabels[p.kind].toLowerCase()+' ♡')}}
  if(!p&&njPair.active){njPairReset();njPairPanel.hidden=true}
- if(!p&&!njPairNear()&&!njPairPanel.hidden)njPairPanel.hidden=true;
+ // Keep the non-modal couple menu open while walking away.
  if(p){njOnlineActions.hidden=false;$('njPairChoices').hidden=true;$('njPairReply').hidden=!(p.status==='request'&&p.from!==njOnline.role);$('njPairCancel').hidden=p.status==='request'&&p.from!==njOnline.role;$('njPairMessage').textContent=p.status==='request'?(p.from===njOnline.role?'Aguardando '+njOther()+'…':njOther()+' quer '+njPairLabels[p.kind].toLowerCase()+'.'):(p.kind==='hand'?'Qualquer um pode guiar com WASD ou o joystick.':'Ande para sair da interação ♡');}
  else{$('njPairChoices').hidden=false;$('njPairReply').hidden=true;$('njPairCancel').hidden=true;$('njPairMessage').textContent='';}
 }
@@ -3085,7 +3085,7 @@ const njPairRemoteFrame=njOnlineFrame;njOnlineFrame=function(){
  njPairRemoteFrame();const f=njOnline.remote,l=njPair.last,p=njPair.active;njPairHeart.visible=false;if(!f||!l||!p||l.p.revision!==p.revision||mode!=='w')return;
  njPairPose([f.root,f.body,f.head,...f.arms,...f.legs],p,njOther(),l.clock,l.targets);f.root.updateMatrixWorld(true);f.name.position.copy(f.root.position);f.name.position.y+=p.kind==='stars'?.95:1.75;if(['hug','kiss','dance'].includes(p.kind)&&p.age>2300&&p.age<njPairDur[p.kind]-350){njPairHeart.visible=true;njPairHeart.position.copy(chibi.position).add(f.root.position).multiplyScalar(.5);njPairHeart.position.y+=1.7+.09*Math.sin(p.age/480)}
 };
-const njPairActCan=actCanOpen;actCanOpen=function(){return !njPair.active&&!njPairValue()&&njPairActCan()};
+const njPairActCan=actCanOpen;actCanOpen=function(){return !njPair.active&&njPairValue()?.status!=='active'&&njPairActCan()};
 addEventListener('keydown',e=>{if(e.code==='Escape'&&!njPairPanel.hidden){if(njPairValue())njPairEnd();else{njPairPanel.hidden=true;syncMouseLock()}}},true);
 
 $('hud').addEventListener('click',e=>{if(njPair.active&&e.target.closest('button')){e.preventDefault();e.stopImmediatePropagation()}},true);
