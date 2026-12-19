@@ -1937,14 +1937,14 @@ function dollOutfit(g,arms,legs,girl,skin,opt){
  const shirt=opt.topColor,pants=opt.bottomColor,stitch=wardTint(pants,.28),shoe=opt.shoeColor,sole=wardShade(shoe,.76),sleeve=opt.top!=='tank',long=['sweater','hoodie','cardigan','knit'].includes(opt.top),skirtStyle=['skirt','pleated','floralSkirt'].includes(opt.bottom);
  const trim=wardShade(shirt,.86),edge=wardTint(shirt,.20);
  const shirtG=new THREE.Group();shirtG.name='Roupa superior';g.add(shirtG);
- const torsoGeo=dollRing(torsoR,48,38,.83);if(girl){const p=torsoGeo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);const w=Math.exp(-Math.pow((y-.30)/.112,2))*Math.exp(-Math.pow((Math.abs(x)-.085)/.12,2))*THREE.MathUtils.smoothstep(-z,0,.11);p.setZ(i,z-.047*w)}torsoGeo.computeVertexNormals()}const torso=dmesh(shirtG,torsoGeo,shirt,[0,.57,.015],[long?1.06:1,1,long?1.05:1]);
+ const torsoGeo=dollRing(torsoR,48,38,.83);if(girl){const p=torsoGeo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);const w=Math.exp(-Math.pow((y-.30)/.112,2))*Math.exp(-Math.pow((Math.abs(x)-.085)/.12,2))*THREE.MathUtils.smoothstep(-z,0,.11);p.setZ(i,z-.066*w)}torsoGeo.computeVertexNormals()}const torso=dmesh(shirtG,torsoGeo,shirt,[0,.57,.015],[long?1.06:1,1,long?1.05:1]);
  // Joined shoulder fabric prevents the opening visible from above in the original T-shirt.
  if(sleeve)for(const sign of [-1,1]){oval(shirtG,shirt,sign*.177,1.034,.039,.134,.088,.135);oval(shirtG,shirt,sign*.217,1.012,.028,.092,.098,.113)}
 
  oval(g,skin,0,1.09,.03,.105,.09,.091);
  // actual shirt neckline in relief, male tank with skin showing just above the scoop.
  if(opt.top==='tank'){oval(shirtG,skin,0,1.045,-.104,.139,.082,.035);dcurve(shirtG,edge,[[-.133,1.078,-.124],[-.098,1.002,-.153],[0,.98,-.161],[.098,1.002,-.153],[.133,1.078,-.124]],.012,22)}
- else{dcurve(shirtG,edge,[[-.122,1.076,-.12],[-.079,1.018,-.156],[0,1.008,-.16],[.079,1.018,-.156],[.122,1.076,-.12]],.011,24)}
+ else{dcurve(shirtG,trim,[[-.102,1.071,-.083],[-.071,1.042,-.112],[0,1.032,-.124],[.071,1.042,-.112],[.102,1.071,-.083]],.006,24)}
  if(opt.top==='blouse'){dcurve(shirtG,edge,[[-.125,1.03,-.155],[0,.96,-.201],[.125,1.03,-.155]],.012,18);for(let j=0;j<4;j++)oval(shirtG,0xf2dfca,0,.74+j*.056,-.173-(j*.008),.012,.012,.007);for(const side of [-1,1])for(let j=0;j<3;j++){const x=side*(.10+j*.025),y=.82+j*.04;oval(shirtG,0xf4d8c9,x,y,-.189,.018,.013,.006)}}
  if(opt.top==='sailor'){const collar=wardTint(shirt,.55);for(const side of [-1,1]){dcurve(shirtG,collar,[[side*.19,1.065,-.09],[side*.14,1.015,-.154],[0,.86,-.192]],.031,20);dcurve(shirtG,trim,[[side*.17,1.06,-.12],[side*.13,1.01,-.166],[0,.89,-.202]],.007,16);const ribbon=oval(shirtG,wardShade(shirt,.58),side*.055,.86,-.22,.063,.033,.017);ribbon.rotation.z=side*.3}oval(shirtG,trim,0,.86,-.238,.025,.027,.018)}
  if(opt.top==='knit'){for(let j=0;j<7;j++){const x=(j-3)*.045;dcurve(shirtG,trim,[[x,.69,-.141],[x+.009,.77,-.183],[x-.009,.86,-.204],[x,.93,-.185]],.0045,16)}}
@@ -2907,7 +2907,7 @@ function njPairValue(){
  return {...p,at,age,revision:Number(row.revision)}
 }
 const njPairBaseAllowed=gardenMouseAllowed;
-gardenMouseAllowed=function(){return njPairBaseAllowed()&&((njPairValue()?.status==='active')||(!njPairValue()&&!njPair.active&&njPairPanel.hidden))};
+gardenMouseAllowed=function(){return njPairBaseAllowed()};
 function njPairIdle(){return mode==='w'&&njPairBaseAllowed()&&!picnicRest&&!skyRest&&!decorMode&&!carrying&&!foodHeldRoot.visible&&!actPhoto&&njPeerHere()&&njOnline.remote?.land===land}
 function njPairNear(){const f=njOnline.remote;return f&&Math.hypot(px-f.root.position.x,pz-f.root.position.z)<2.7}
 function njPairOrigin(){return {x:px,z:pz,a:chibi.rotation.y}}
@@ -2921,7 +2921,7 @@ function njPairSafe(x,z,r=.40){
  return true
 }
 function njPairTargets(kind,m,heading,axis,sepOverride){
- const side=kind==='hand'||kind==='picnic'||kind==='stars',d=sepOverride||(kind==='kiss'?.54:kind==='hug'?.50:kind==='dance'?.88:kind==='stars'?1.35:.88);
+ const side=kind==='hand'||kind==='picnic'||kind==='stars',d=sepOverride||(kind==='kiss'?.54:kind==='hug'?.46:kind==='dance'?.88:kind==='stars'?1.35:.88);
  const ux=side?Math.cos(heading):Math.cos(axis),uz=side?-Math.sin(heading):Math.sin(axis);
  return {Namorido:{x:m.x-ux*d/2,z:m.z-uz*d/2,a:side?heading:Math.atan2(-ux,-uz)},Namorida:{x:m.x+ux*d/2,z:m.z+uz*d/2,a:side?heading:Math.atan2(ux,uz)}}
 }
@@ -3007,9 +3007,9 @@ function njPairPose(rig,p,role,clock,override){
    const hugging=kind==='hug';
    // Opposite head offsets leave room for the hair and noses; lean into the gesture.
    if(hugging){
-     head.position.x=.15*close;head.position.z=.02+.035*close;
-     head.rotation.y=.34*close;head.rotation.z=-.15*close;
-     body.rotation.z=.035*close;
+     head.position.x=.19*close;head.position.z=.02-.025*close;head.position.y=1.48-(role==='Namorida'?.12:.055)*close;
+     head.rotation.y=.48*close;head.rotation.z=-.24*close;head.rotation.x=.12*close;
+     body.rotation.z=.025*close;body.rotation.x=.045*close;
    }else{
      head.position.z=.02-.044*close;head.rotation.x=.24*close;
      head.rotation.y=.15*close;head.rotation.z=-.34*close;
@@ -3028,8 +3028,8 @@ function njPairPose(rig,p,role,clock,override){
    }
    // Every hand is aimed at a real contact point in the partner's body coordinate system.
    // Same local side on the opposite-facing partner would cross the chest: use opposite side.
-   njPairAim(left,-1,njPairPoint(o,.225,hugging?1.0:.86,hugging?-.145:-.18),close);
-   njPairAim(right,1,njPairPoint(o,-.225,hugging?.94:.82,hugging?-.145:-.18),close);
+   njPairAim(left,-1,njPairPoint(o,.225,hugging?1.04:.86,hugging?.105:-.18),close);
+   njPairAim(right,1,njPairPoint(o,-.225,hugging?.88:.82,hugging?.105:-.18),close);
  }else if(kind==='hand'||kind==='dance'){
    const walk=kind==='hand'&&override?.walking?1:0;
    if(walk){const v=Math.sin(elapsed*13);root.position.y+=Math.abs(v)*.065;legL.rotation.x=v*.23;legR.rotation.x=-v*.23}
