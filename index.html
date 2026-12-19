@@ -2463,7 +2463,7 @@ const njOnline = {
 };
 const njOnlineTopic='nosso-jardim-v1';
 const njOther=()=>njOnline.role==='Namorido'?'Namorida':'Namorido';
-const njPeerHere=()=>njOnline.connected&&njOnline.lastPeer>0&&performance.now()-njOnline.lastPeer<7000;
+const njPeerHere=()=>njOnline.connected&&njOnline.lastPeer>0&&performance.now()-njOnline.lastPeer<30000;
 function njSeatX(){return picnicX+(njOnline.role==='Namorida'?-.42:.92)}
 function njSeatZ(){return picnicZ+.85}
 function njConfig(){
@@ -2662,14 +2662,16 @@ function njRemoteHold(f,h){
   else if(key.startsWith('f')){f.hold=foodModel(h.type,3,data);f.holdKind='food';f.holdRoot.rotation.set(0,0,0);f.holdRoot.scale.setScalar(.39)}
   if(f.hold)f.holdRoot.add(f.hold);
 }
+function njPoseDebug(reason,p){const log=njOnline.poseDebug||(njOnline.poseDebug=[]);log.push({at:new Date().toISOString(),reason,seq:p?.seq,session:p?.session?.slice(0,8),land:p?.land,pos:p?.rig?.[0]?.slice(0,3)});if(log.length>80)log.shift();}
+window.njDiagnostico=()=>JSON.stringify({connected:njOnline.connected,role:njOnline.role,peerAge:Math.round(performance.now()-njOnline.lastPeer),events:njOnline.poseDebug||[]},null,2);
 function njReceivePose(p){
   if(!njOnline.connected||!njSafePose(p))return;
   if(njOnline.peerSession===p.session&&p.seq<=njOnline.peerSeq)return;
-  if(njOnline.peerSession!==p.session){if(njOnline.peerSession&&njPeerHere())return;njDropRemote();njOnline.peerSession=p.session;njOnline.peerSeq=-1}
+  if(njOnline.peerSession!==p.session){njPoseDebug('sessão diferente',p);if(njOnline.peerSession&&njPeerHere())return;njOnline.peerSession=p.session;njOnline.peerSeq=-1;if(njOnline.remote)njOnline.remote.jumpCandidate=null}
   njOnline.peerSeq=p.seq;njOnline.lastPeer=performance.now();
-  const existing=njOnline.remote; if(existing?.target&&existing.land===p.land){const prev=existing.target[0].p,next=new THREE.Vector3(...p.rig[0].slice(0,3));if(Math.hypot(next.x-prev.x,next.z-prev.z)>4){const pending=existing.jumpCandidate;if(!pending||Math.hypot(next.x-pending.x,next.z-pending.z)>2){existing.jumpCandidate=next;return}existing.jumpCandidate=null}else existing.jumpCandidate=null;}
+  const existing=njOnline.remote; if(existing?.target&&existing.land===p.land){const prev=existing.target[0].p,next=new THREE.Vector3(...p.rig[0].slice(0,3));if(Math.hypot(next.x-prev.x,next.z-prev.z)>4){const now=performance.now(),pending=existing.jumpCandidate;if(!pending||Math.hypot(next.x-pending.pos.x,next.z-pending.pos.z)>2){existing.jumpCandidate={pos:next,at:now,count:1};njPoseDebug('salto recebido',p);return}pending.count++;if(now-pending.at<900||pending.count<3)return;existing.jumpCandidate=null}else existing.jumpCandidate=null;}
   let f=njOnline.remote;const cfg=wardClean(p.role,p.outfit),outfit=JSON.stringify(cfg);
-  if(!f){f=njOnline.remote=njRemoteCreate(p.role,cfg)}
+  if(!f){njPoseDebug('criação do personagem remoto',p);f=njOnline.remote=njRemoteCreate(p.role,cfg)}
   else if(f.outfit!==outfit){wardDispose(f.parts);f.parts=createDoll(p.role,cfg,[f.head,f.body,...f.arms,...f.legs]);f.outfit=outfit}
   const rig=[f.root,f.body,f.head,...f.arms,...f.legs],first=!f.target;
   f.target=p.rig.map(a=>({p:new THREE.Vector3(...a.slice(0,3)),q:new THREE.Quaternion(...a.slice(3,7)).normalize(),s:new THREE.Vector3(...a.slice(7,10))}));
@@ -2692,7 +2694,7 @@ function njReceiveEmote(p){
 }
 function njOnlineFrame(){
   const f=njOnline.remote;if(!f||!f.target)return;
-  const now=performance.now();if(!njPeerHere()){njDropRemote();return}
+  const now=performance.now();if(!njPeerHere()){f.root.visible=false;f.name.visible=false;return}
   f.root.visible=f.land===land;f.name.visible=f.root.visible;
   const k=1-Math.exp(-Math.min(.1,Math.max(.001,(now-(f.frame||now-16))/1000))*13);f.frame=now;
   [f.root,f.body,f.head,...f.arms,...f.legs].forEach((o,i)=>{const t=f.target[i];o.position.lerp(t.p,k);o.quaternion.slerp(t.q,k);o.scale.lerp(t.s,k)});
@@ -2740,7 +2742,7 @@ async function njJoin(name,password,invite=''){
         njOnline.connected=true;FB.ready=true;FB.send=njSendGift;njFetchWorld();if(!njOnline.joining)njFetchGifts();njOnline.lastSent=0;
         if(!settled){settled=true;clearTimeout(timeout);resolve()}njOnlineUI();
       }else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)){
-        njOnline.connected=false;FB.ready=false;njOnline.lastPeer=0;njDropRemote();njOnlineUI();
+        njOnline.connected=false;FB.ready=false;njOnlineUI();
         if(!settled){settled=true;clearTimeout(timeout);reject(Error('Não consegui conectar ao jardim privado. Confira as políticas Realtime.'))}
       }
     })
@@ -2762,7 +2764,7 @@ $('njOnlineLogin').onsubmit=async e=>{
 setInterval(()=>{
   njOnlineUI();if(!njOnline.connected||njOnline.joining||!njOnline.role||me!==njOnline.role)return;
   const now=performance.now();njWorldObjects();njQuestUI();if(njShared.ready&&now-(njShared.lastPoll||0)>2800){njShared.lastPoll=now;njSharedFetch()}
-  if(njOnline.lastPeer&&now-njOnline.lastPeer>7000){njOnline.lastPeer=0;njDropRemote()}
+  if(njOnline.lastPeer&&now-njOnline.lastPeer>30000){njOnline.lastPeer=0;if(njOnline.remote){njOnline.remote.root.visible=false;njOnline.remote.name.visible=false}}
   if(now-njOnline.lastSent>=125){
     const p=njSnapshot(),core=JSON.stringify([p.rig,p.outfit,p.land,p.hold,p.accessory,p.snack,p.busy,p.pairMotion,p.pairInput,p.activity]);
     if(core!==njOnline.core||now-njOnline.lastSent>=500){njOnline.core=core;njOnline.lastSent=now;njSend('pose',p)}
