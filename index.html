@@ -787,7 +787,7 @@ function windShader(material){
  material.customProgramCacheKey=()=> 'nosso-jardim-wind-v2';
  return material;
 }
-function treeSway(){gardenWind.value=gardenTime;}
+function treeSway(){gardenWind.value=njOnline.role&&njShared.ready?njSyncTime()/1000%86400:gardenTime;}
 
 (function(){
  const treeRng=njSeeded(730041);const rnd=(a,b)=>a+treeRng()*(b-a),C=h=>new THREE.Color(h),col=new THREE.Color(),v=new THREE.Vector3(),nv=new THREE.Vector3();
@@ -1047,7 +1047,7 @@ function butterflyRender(){const count=butterflySpecies.filter((_,i)=>butterflyC
 function catchButterfly(){}
 $('butterBook').onclick=()=>{butterflyRender();show('butterPane',1);$('butterCatch').hidden=true};$('butterClose').onclick=()=>show('butterPane',0);$('butterCatch').onclick=catchButterfly;
 addEventListener('keydown',e=>{if(e.code==='KeyF'&&!e.repeat)catchButterfly()});
-function butterTick(dt){const t=gardenTime,now=performance.now();let best=null,dist=2.25;for(const b of butterflies){if(collectAction&&collectAction.b===b)continue;b.g.visible=!capturedButterflies.has(b.id)&&now>=b.until;if(!b.g.visible)continue;const a=t*.48+b.phase,x=b.x+Math.cos(a)*1.5,z=b.z+Math.sin(a*1.15)*1.4;b.g.position.set(x,H(x,z)+1.05+.30*Math.sin(a*3),z);b.g.rotation.set(-.55,Math.atan2(Math.sin(a),-Math.cos(a)),.10*Math.sin(a*2));const flap=.2+Math.sin(t*18+b.phase)*.95;b.wings[0].rotation.y=flap;b.wings[1].rotation.y=-flap;const d=Math.hypot(x-px,z-pz);if(d<dist&&now>=(b.cooldown||0)){dist=d;best=b}}butterflyNear=best;setGardenButton($('butterCatch'),best&&gardenMouseAllowed()?'🦋 Capturar '+butterflySpecies[best.type][0]:null);}
+function butterTick(dt){const t=njOnline.role&&njShared.ready?njSyncTime()/1000%86400:gardenTime,now=performance.now();let best=null,dist=2.25;for(const b of butterflies){if(collectAction&&collectAction.b===b)continue;b.g.visible=!capturedButterflies.has(b.id)&&now>=b.until;if(!b.g.visible)continue;const a=t*.48+b.phase,x=b.x+Math.cos(a)*1.5,z=b.z+Math.sin(a*1.15)*1.4;b.g.position.set(x,H(x,z)+1.05+.30*Math.sin(a*3),z);b.g.rotation.set(-.55,Math.atan2(Math.sin(a),-Math.cos(a)),.10*Math.sin(a*2));const flap=.2+Math.sin(t*18+b.phase)*.95;b.wings[0].rotation.y=flap;b.wings[1].rotation.y=-flap;const d=Math.hypot(x-px,z-pz);if(d<dist&&now>=(b.cooldown||0)){dist=d;best=b}}butterflyNear=best;setGardenButton($('butterCatch'),best&&gardenMouseAllowed()?'🦋 Capturar '+butterflySpecies[best.type][0]:null);}
 
 
 /* Renderização em lotes: uma chamada por geometria de flor, sem reconstruir áreas. */
@@ -1279,7 +1279,7 @@ const haloCanvas=document.createElement('canvas');haloCanvas.width=haloCanvas.he
 // Shooting stars use one reusable line, fading from tail to head.
 const meteorGeo=new THREE.BufferGeometry();meteorGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));meteorGeo.setAttribute('color',new THREE.Float32BufferAttribute([.12,.18,.30,1,.95,.84],3));const meteorMat=new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});const meteor=new THREE.Line(meteorGeo,meteorMat);meteor.frustumCulled=false;nightStars.add(meteor);let meteorAt=0,meteorNext=0;const meteorDir=new THREE.Vector3(),meteorStart=new THREE.Vector3(),meteorEnd=new THREE.Vector3();
 const dayPaintOriginal=dayPaint;dayPaint=function(){dayPaintOriginal();const n=starMat.opacity/.92;skyU.night.value=n;skyU.horizon.value.copy(dayC);skyU.zenith.value.copy(dayTop);const twilight=Math.max(0,1-Math.abs(dayHour-6.5)/2.5,1-Math.abs(dayHour-18.2)/2.7);skyU.twilight.value=twilight;skyU.middle.value.copy(dayC).lerp(dayTop,.52).lerp(new THREE.Color(0xc7a0c7),twilight*.38);const a=(dayHour-6)/12*Math.PI;skyU.sunDir.value.set(Math.cos(a),Math.sin(a),.28).normalize();glow.visible=false;richStarU.night.value=n;richStars.visible=n>.015;moonHalo.visible=moon.visible;moonHalo.material.opacity=n;cloudTint.setHex(0xffffff).lerp(new THREE.Color(0xf6b7b0),twilight*.55).lerp(new THREE.Color(0x7585b4),n*.85);};
-const picnicTickOriginal=picnicTick;picnicTick=function(dt,now){picnicTickOriginal(dt,now);richStarU.time.value=gardenTime;if(richStarU.night.value>.65&&!chibiReduced.matches){if(!meteorAt&&gardenTime>meteorNext){meteorAt=gardenTime;meteorNext=gardenTime+9+skyRand()*13;const a=skyWatching?yaw+Math.PI+(skyRand()-.5)*.55:skyRand()*Math.PI*2;meteorStart.set(Math.sin(a)*38,49+skyRand()*13,Math.cos(a)*38);meteorDir.set(Math.cos(a)*.9,-.55,-Math.sin(a)*.9).normalize();}if(meteorAt){const t=(gardenTime-meteorAt)/1.25;if(t>=1){meteorAt=0;meteorMat.opacity=0}else{meteorEnd.copy(meteorStart).addScaledVector(meteorDir,t*28);const arr=meteorGeo.attributes.position;arr.setXYZ(0,meteorEnd.x-meteorDir.x*7,meteorEnd.y-meteorDir.y*7,meteorEnd.z-meteorDir.z*7);arr.setXYZ(1,meteorEnd.x,meteorEnd.y,meteorEnd.z);arr.needsUpdate=true;meteorMat.opacity=Math.sin(Math.PI*t)*.9}}}else{meteorAt=0;meteorMat.opacity=0;} };
+const picnicTickOriginal=picnicTick;picnicTick=function(dt,now){picnicTickOriginal(dt,now);richStarU.time.value=gardenTime;if(njOnline.role&&njShared.ready){const t=njSyncTime()/1000,slot=Math.floor(t/15),phase=(t-slot*15)/1.25;if(richStarU.night.value>.65&&phase<1){const a=((slot*2.399963)%6.283);if(meteorAt!==slot){meteorAt=slot;meteorStart.set(Math.sin(a)*38,54,Math.cos(a)*38);meteorDir.set(Math.cos(a)*.9,-.55,-Math.sin(a)*.9).normalize()}meteorEnd.copy(meteorStart).addScaledVector(meteorDir,phase*28);const arr=meteorGeo.attributes.position;arr.setXYZ(0,meteorEnd.x-meteorDir.x*7,meteorEnd.y-meteorDir.y*7,meteorEnd.z-meteorDir.z*7);arr.setXYZ(1,meteorEnd.x,meteorEnd.y,meteorEnd.z);arr.needsUpdate=true;meteorMat.opacity=Math.sin(Math.PI*phase)*.9}else{meteorAt=0;meteorMat.opacity=0}return}if(richStarU.night.value>.65&&!chibiReduced.matches){if(!meteorAt&&gardenTime>meteorNext){meteorAt=gardenTime;meteorNext=gardenTime+9+skyRand()*13;const a=skyWatching?yaw+Math.PI+(skyRand()-.5)*.55:skyRand()*Math.PI*2;meteorStart.set(Math.sin(a)*38,49+skyRand()*13,Math.cos(a)*38);meteorDir.set(Math.cos(a)*.9,-.55,-Math.sin(a)*.9).normalize();}if(meteorAt){const t=(gardenTime-meteorAt)/1.25;if(t>=1){meteorAt=0;meteorMat.opacity=0}else{meteorEnd.copy(meteorStart).addScaledVector(meteorDir,t*28);const arr=meteorGeo.attributes.position;arr.setXYZ(0,meteorEnd.x-meteorDir.x*7,meteorEnd.y-meteorDir.y*7,meteorEnd.z-meteorDir.z*7);arr.setXYZ(1,meteorEnd.x,meteorEnd.y,meteorEnd.z);arr.needsUpdate=true;meteorMat.opacity=Math.sin(Math.PI*t)*.9}}}else{meteorAt=0;meteorMat.opacity=0;} };
 // Sky mode: wide lens, no walking, no interface clutter; restore camera on exit.
 const skyStartOld=skyStart,skyStopOld=skyStop;let skyLens=39,skyYaw=0;
 skyStart=function(){if(skyWatching||picnicEating||seatState||watering||collectAction||decorMode)return;skyLens=cam.fov;skyYaw=yaw;skyStartOld();if(!skyWatching)return;pitch=.92;if(richStarU.night.value>.5){yaw=Math.atan2(-moon.position.x,-moon.position.z);pitch=.65;}else if(dayHour<9||dayHour>16){const d=skyU.sunDir.value;yaw=Math.atan2(-d.x,-d.z);pitch=.34;}cam.fov=65;cam.updateProjectionMatrix();document.body.classList.add('skyCinema');for(const k in keys)keys[k]=0;stick=null;sk.style.display='none';meteorNext=gardenTime+3;};
@@ -1746,9 +1746,9 @@ applyStoryQuality();settingsRefresh();
 const wardKey='njWardrobeV1';
 const wardCatalog={
  hair:[['waves','Ondas longas'],['curls','Cachos'],['bob','Curto ondulado'],['side','Franja lateral'],['bun','Coque'],['pony','Rabo de cavalo'],['none','Sem cabelo']],
- top:[['flower','Camiseta floral'],['tank','Regata'],['tee','Camiseta básica'],['sweater','Suéter'],['hoodie','Moletom'],['cardigan','Casaquinho']],
- bottom:[['jeans','Jeans'],['jogger','Calça confortável'],['shorts','Bermuda'],['skirt','Saia']],
- shoes:[['sneakers','Tênis'],['boots','Botinhas'],['loafers','Mocassins']],
+ top:[['flower','Camiseta floral'],['tank','Regata'],['tee','Camiseta básica'],['sweater','Suéter'],['hoodie','Moletom'],['cardigan','Casaquinho'],['blouse','Blusa bordada'],['puff','Mangas bufantes'],['sailor','Blusa marinheira'],['knit','Tricô delicado']],
+ bottom:[['jeans','Jeans'],['jogger','Calça confortável'],['shorts','Bermuda'],['skirt','Saia'],['pleated','Saia plissada'],['floralSkirt','Saia florida'],['linen','Calça de linho']],
+ shoes:[['sneakers','Tênis'],['boots','Botinhas'],['loafers','Mocassins'],['maryjane','Sapato de boneca'],['flats','Sapatilha']],
  glasses:[['round','Óculos redondos'],['square','Óculos quadrados'],['none','Sem óculos']],
  accessory:[['none','Sem acessório'],['bow','Laço'],['flower','Presilha floral'],['cap','Boné'],['beanie','Gorro'],['earrings','Brincos'],['necklace','Colar']],
  face:[['soft','Traços suaves'],['freckles','Sardinhas'],['beard','Bigode e cavanhaque']]
@@ -1934,10 +1934,10 @@ function glassesD(g,girl,opt){
 }
 const torsoR=[[-.0,.001,.001,.04],[.027,.20,.139,.04],[.12,.242,.17,.035],[.29,.262,.177,.032],[.43,.244,.158,.03],[.49,.19,.125,.022],[.517,.1,.095,.014],[.52,.001,.001,.014]];
 function dollOutfit(g,arms,legs,girl,skin,opt){
- const shirt=opt.topColor,pants=opt.bottomColor,stitch=wardTint(pants,.28),shoe=opt.shoeColor,sole=wardShade(shoe,.76),sleeve=opt.top!=='tank',long=['sweater','hoodie','cardigan'].includes(opt.top);
+ const shirt=opt.topColor,pants=opt.bottomColor,stitch=wardTint(pants,.28),shoe=opt.shoeColor,sole=wardShade(shoe,.76),sleeve=opt.top!=='tank',long=['sweater','hoodie','cardigan','knit'].includes(opt.top),skirtStyle=['skirt','pleated','floralSkirt'].includes(opt.bottom);
  const trim=wardShade(shirt,.86),edge=wardTint(shirt,.20);
  const shirtG=new THREE.Group();shirtG.name='Roupa superior';g.add(shirtG);
- const torso=dmesh(shirtG,dollRing(torsoR,40,30,.83),shirt,[0,.57,.015],[long?1.06:1,1,long?1.05:1]);
+ const torsoGeo=dollRing(torsoR,48,38,.83);if(girl){const p=torsoGeo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);const w=Math.exp(-Math.pow((y-.30)/.112,2))*Math.exp(-Math.pow((Math.abs(x)-.085)/.12,2))*THREE.MathUtils.smoothstep(-z,0,.11);p.setZ(i,z-.047*w)}torsoGeo.computeVertexNormals()}const torso=dmesh(shirtG,torsoGeo,shirt,[0,.57,.015],[long?1.06:1,1,long?1.05:1]);
  // Joined shoulder fabric prevents the opening visible from above in the original T-shirt.
  if(sleeve)for(const sign of [-1,1]){oval(shirtG,shirt,sign*.177,1.034,.039,.134,.088,.135);oval(shirtG,shirt,sign*.217,1.012,.028,.092,.098,.113)}
 
@@ -1945,7 +1945,10 @@ function dollOutfit(g,arms,legs,girl,skin,opt){
  // actual shirt neckline in relief, male tank with skin showing just above the scoop.
  if(opt.top==='tank'){oval(shirtG,skin,0,1.045,-.104,.139,.082,.035);dcurve(shirtG,edge,[[-.133,1.078,-.124],[-.098,1.002,-.153],[0,.98,-.161],[.098,1.002,-.153],[.133,1.078,-.124]],.012,22)}
  else{dcurve(shirtG,edge,[[-.122,1.076,-.12],[-.079,1.018,-.156],[0,1.008,-.16],[.079,1.018,-.156],[.122,1.076,-.12]],.011,24)}
- if(opt.top==='flower'){const x=-.115,y=.898,z=-.143;for(let j=0;j<5;j++){const a=j*Math.PI*2/5;oval(shirtG,0xf1dfc3,x+.018*Math.cos(a),y+.018*Math.sin(a),z,.010,.010,.005)}oval(shirtG,0xc9a56c,x,y,z-.006,.009,.009,.005);}
+ if(opt.top==='blouse'){dcurve(shirtG,edge,[[-.125,1.03,-.155],[0,.96,-.201],[.125,1.03,-.155]],.012,18);for(let j=0;j<4;j++)oval(shirtG,0xf2dfca,0,.74+j*.056,-.173-(j*.008),.012,.012,.007);for(const side of [-1,1])for(let j=0;j<3;j++){const x=side*(.10+j*.025),y=.82+j*.04;oval(shirtG,0xf4d8c9,x,y,-.189,.018,.013,.006)}}
+ if(opt.top==='sailor'){const collar=wardTint(shirt,.55);for(const side of [-1,1]){dcurve(shirtG,collar,[[side*.19,1.065,-.09],[side*.14,1.015,-.154],[0,.86,-.192]],.031,20);dcurve(shirtG,trim,[[side*.17,1.06,-.12],[side*.13,1.01,-.166],[0,.89,-.202]],.007,16);const ribbon=oval(shirtG,wardShade(shirt,.58),side*.055,.86,-.22,.063,.033,.017);ribbon.rotation.z=side*.3}oval(shirtG,trim,0,.86,-.238,.025,.027,.018)}
+ if(opt.top==='knit'){for(let j=0;j<7;j++){const x=(j-3)*.045;dcurve(shirtG,trim,[[x,.69,-.141],[x+.009,.77,-.183],[x-.009,.86,-.204],[x,.93,-.185]],.0045,16)}}
+ if(opt.top==='flower'){const x=-.115,y=.898,z=girl?-.189:-.143;for(let j=0;j<5;j++){const a=j*Math.PI*2/5;oval(shirtG,0xf1dfc3,x+.018*Math.cos(a),y+.018*Math.sin(a),z,.010,.010,.005)}oval(shirtG,0xc9a56c,x,y,z-.006,.009,.009,.005);}
  if(long){
   oval(shirtG,trim,0,.602,.045,.248,.037,.177);
   if(opt.top==='hoodie'){oval(shirtG,shirt,0,1.092,.132,.211,.14,.138);oval(shirtG,trim,0,1.10,.157,.132,.093,.09);dcurve(shirtG,edge,[[-.052,1.05,-.16],[-.063,.91,-.177]],.008,10);dcurve(shirtG,edge,[[.052,1.05,-.16],[.062,.86,-.18]],.008,10);oval(shirtG,trim,0,.746,-.139,.135,.066,.035);dcurve(shirtG,edge,[[-.13,.752,-.164],[-.091,.716,-.179],[.09,.716,-.179],[.13,.752,-.164]],.007,16)}
@@ -1953,7 +1956,7 @@ function dollOutfit(g,arms,legs,girl,skin,opt){
   if(opt.top==='sweater')for(let j=0;j<7;j++){const x=(j-3)*.048;dcurve(shirtG,edge,[[x,.612,-.147],[x,.645,-.164]],.005,6)}
  }
  const bottom=new THREE.Group();bottom.name='Calça';g.add(bottom);oval(bottom,pants,0,.585,.025,.247,.14,.174);
- if(opt.bottom==='skirt'){dmesh(bottom,dollRing([[0,.282,.205,.035],[.015,.284,.207,.035],[.085,.248,.184,.035],[.16,.215,.166,.035],[.25,.207,.156,.035],[.29,.20,.144,.035]],40,24,.89),pants,[0,.36,0]);for(let i=0;i<10;i++){const x=Math.sin(i*6.283/10),z=-Math.cos(i*6.283/10);dcurve(bottom,wardShade(pants,.84),[[x*.274,.383,.035+z*.199],[x*.225,.47,.035+z*.17],[x*.205,.60,.035+z*.15]],.005,12)}}
+ if(skirtStyle){dmesh(bottom,dollRing([[0,.282,.205,.035],[.015,.284,.207,.035],[.085,.248,.184,.035],[.16,.215,.166,.035],[.25,.207,.156,.035],[.29,.20,.144,.035]],40,24,.89),pants,[0,.36,0]);for(let i=0;i<(opt.bottom==='pleated'?18:10);i++){const n=opt.bottom==='pleated'?18:10,x=Math.sin(i*6.283/n),z=-Math.cos(i*6.283/n);dcurve(bottom,wardShade(pants,.84),[[x*.274,.383,.035+z*.199],[x*.225,.47,.035+z*.17],[x*.205,.60,.035+z*.15]],opt.bottom==='pleated'?.009:.005,12);if(opt.bottom==='floralSkirt')for(let j=0;j<5;j++){const a=j*1.256;oval(bottom,0xf5dacb,x*.248+Math.cos(a)*.019,.419+Math.sin(a)*.019,.035+z*.20,.012,.012,.012)}}}
 
  dcurve(bottom,wardShade(pants,.76),[[-.218,.649,-.05],[-.126,.666,-.14],[0,.669,-.153],[.126,.666,-.14],[.218,.649,-.05]],.014,30);
  if(opt.bottom==='jeans'&&!girl){const belt=oval(bottom,0x2e292e,0,.657,-.153,.055,.023,.014);oval(bottom,0xc7aa76,0,.657,-.165,.034,.018,.008);oval(bottom,0x353037,0,.657,-.172,.023,.010,.003)}
@@ -1962,24 +1965,25 @@ function dollOutfit(g,arms,legs,girl,skin,opt){
   // Soft round shoulders with a tucked seam and mitten-like articulated hands.
   const armGeo=dollRing([[-.40,.001,.001,-.025],[-.385,.068,.063,-.025],[-.30,.073,.071,-.02],[-.21,.085,.078,-.014],[-.12,.091,.084,-.01],[-.02,.100,.09,0],[.055,.062,.062,0],[.074,.001,.001,0]],28,26,.94);
  const ap=armGeo.attributes.position;for(let k=0;k<ap.count;k++)ap.setX(k,ap.getX(k)+s*Math.min(.042,Math.max(0,-ap.getY(k)*.17)));armGeo.computeVertexNormals();if(long)dmesh(a,armGeo,shirt,[0,.006,0],[1.14,1,1.14]);else dmesh(a,armGeo,skin);
-  if(sleeve){if(long){dlink(a,trim,[s*.04,-.324,-.02],[s*.042,-.37,-.022],.081,.082)}else{dlink(a,shirt,[-s*.02,.028,0],[s*.039,-.145,-.008],.121,.115);dlink(a,trim,[s*.039,-.134,-.008],[s*.046,-.172,-.01],.103,.100)}}
+  if(opt.top==='puff'){oval(a,shirt,s*.02,-.075,-.005,.145,.14,.122);dlink(a,trim,[s*.035,-.145,-.01],[s*.043,-.174,-.012],.101,.102)}else if(sleeve){if(long){dlink(a,trim,[s*.04,-.324,-.02],[s*.042,-.37,-.022],.081,.082)}else{dlink(a,shirt,[-s*.02,.028,0],[s*.039,-.145,-.008],.121,.115);dlink(a,trim,[s*.039,-.134,-.008],[s*.046,-.172,-.01],.103,.100)}}
 
   
   oval(a,skin,s*.042,-.409,-.025,.083,.089,.068);oval(a,skin,-s*.004,-.389,-.062,.039,.049,.041);
   if(!girl&&!long){dcurve(a,0x9d766b,[[s*.067,-.035,-.061],[s*.084,-.072,-.056],[s*.06,-.106,-.072],[s*.076,-.146,-.054]],.006,12);dcurve(a,0x9d766b,[[s*.050,-.056,-.075],[s*.017,-.082,-.081],[s*.055,-.119,-.075]],.006,12);if(i===0)dlink(a,0xb6a18e,[s*.041,-.327,-.022],[s*.041,-.346,-.022],.077,.077)}
   // Tapered short legs with a real cuff and chunky, rounded sneakers.
   const legR=[[-.44,.001,.001,.035],[-.422,.101,.101,.024],[-.30,.115,.118,.016],[-.14,.132,.132,.013],[.0,.134,.128,.015],[.04,.001,.001,.015]];
- if(opt.bottom==='shorts'||opt.bottom==='skirt'){const bare=dollRing(legR,32,26,.90);if(opt.bottom==='skirt'){const v=bare.attributes.position;for(let n=0;n<v.count;n++){const t=THREE.MathUtils.smoothstep(v.getY(n),-.27,-.07);v.setX(n,v.getX(n)*(1-.64*t));v.setZ(n,v.getZ(n)*(1-.36*t))}bare.computeVertexNormals()}dmesh(l,bare,skin);if(opt.bottom==='shorts'){dmesh(l,dollRing([[-.24,.12,.12,.022],[-.22,.129,.13,.022],[-.10,.137,.137,.014],[.02,.138,.135,.015],[.045,.001,.001,.015]],32,22,.9),pants);oval(l,wardShade(pants,.85),0,-.218,.021,.133,.027,.134)}}
- else dmesh(l,dollRing(legR,32,26,.90),pants,[0,0,0],[opt.bottom==='jogger'?1.04:1,1,1]);
+ if(opt.bottom==='shorts'||skirtStyle){const bare=dollRing(legR,32,26,.90);if(skirtStyle){const v=bare.attributes.position;for(let n=0;n<v.count;n++){const t=THREE.MathUtils.smoothstep(v.getY(n),-.27,-.07);v.setX(n,v.getX(n)*(1-.64*t));v.setZ(n,v.getZ(n)*(1-.36*t))}bare.computeVertexNormals()}dmesh(l,bare,skin);if(opt.bottom==='shorts'){dmesh(l,dollRing([[-.24,.12,.12,.022],[-.22,.129,.13,.022],[-.10,.137,.137,.014],[.02,.138,.135,.015],[.045,.001,.001,.015]],32,22,.9),pants);oval(l,wardShade(pants,.85),0,-.218,.021,.133,.027,.134)}}
+ else dmesh(l,dollRing(legR,32,26,.90),pants,[0,0,0],[opt.bottom==='linen'?1.09:opt.bottom==='jogger'?1.04:1,1,1]);
 
   if(opt.bottom==='jeans'||opt.bottom==='jogger'){dcurve(l,stitch,[[s*.098,-.08,-.062],[s*.113,-.20,-.052],[s*.102,-.345,-.045]],.0055,18);oval(l,wardShade(pants,.83),0,-.399,.028,.115,.039,.11);}
 
   oval(l,sole,0,-.515,-.06,.147,.041,.211);oval(l,shoe,0,-.47,-.062,.137,.076,.199);
   oval(l,shoe,0,-.411,.005,.116,opt.shoes==='boots'?.155:.103,.128);
   if(opt.shoes==='boots'){dmesh(l,dollRing([[-.48,.135,.152,-.027],[-.40,.139,.144,-.008],[-.31,.139,.137,.007],[-.277,.136,.132,.007]],30,20,.9),shoe);oval(l,wardTint(shoe,.12),0,-.291,.007,.14,.023,.138);oval(l,sole,0,-.513,-.03,.151,.039,.212)}
+  if(['maryjane','flats'].includes(opt.shoes)){oval(l,skin,0,-.405,-.10,.093,.048,.101);if(opt.shoes==='maryjane'){dcurve(l,shoe,[[-.105,-.409,-.08],[0,-.374,-.08],[.105,-.409,-.08]],.023,18);oval(l,0xd6b46e,s*.096,-.397,-.09,.019,.018,.014)}else{oval(l,wardTint(shoe,.2),s*.035,-.413,-.18,.043,.022,.025);oval(l,wardShade(shoe,.8),0,-.413,-.18,.014,.018,.014)}}
   if(opt.shoes==='loafers'){oval(l,wardShade(shoe,.85),0,-.409,-.083,.119,.028,.055);oval(l,0xc9ae7c,0,-.379,-.088,.029,.008,.017)}
   if(opt.shoes==='sneakers'&&girl)oval(l,wardTint(shoe,.28),0,-.471,-.198,.119,.043,.071);
-  if(opt.shoes!=='loafers')for(let j=0;j<3;j++)dcurve(l,wardTint(shoe,.30),[[-.061,-.403-j*.008,-.047-j*.033],[0,-.39-j*.009,-.053-j*.033],[.061,-.403-j*.008,-.047-j*.033]],.006,12);
+  if(!['loafers','maryjane','flats'].includes(opt.shoes))for(let j=0;j<3;j++)dcurve(l,wardTint(shoe,.30),[[-.061,-.403-j*.008,-.047-j*.033],[0,-.39-j*.009,-.053-j*.033],[.061,-.403-j*.008,-.047-j*.033]],.006,12);
  }
 }
 
@@ -2534,12 +2538,13 @@ function njApplyWorld(w){
 }
 function njWorldClock(){
   const w=njOnline.world;if(!njOnline.role||!w)return;
-  const now=Date.now(),sequence=['sun','cloud','rain','storm','cloud','snow','cloud'];
+  const now=njSyncTime(),sequence=['sun','cloud','rain','storm','cloud','snow','cloud'];
   dayHour=((w.day_hour+(w.day_auto?Math.max(0,now-Date.parse(w.day_at))/30000:0))%24+24)%24;
   dayAuto=false; // online time is derived from the same server timestamp, not FPS
-  const idx=Math.floor(Math.max(0,now-Date.parse(w.weather_at))/100000)%sequence.length;
+  const elapsed=Math.max(0,now-Date.parse(w.weather_at)),idx=Math.floor(elapsed/100000)%sequence.length;
   weatherMode=w.weather_mode==='auto'?sequence[idx]:w.weather_mode;
   weatherTarget=weatherMode;weatherElapsed=0;
+  if(njShared.ready){const prev=w.weather_mode==='auto'?sequence[(idx+sequence.length-1)%sequence.length]:'sun',age=(w.weather_mode==='auto'?elapsed%100000:elapsed)/1000;const blend=(a,b,k)=>b+(a-b)*Math.exp(-age*k),rain=k=>k==='storm'?1.7:k==='rain'?1:0,cloud=k=>k==='sun'?0:k==='cloud'?.65:1;weatherSnow=blend(prev==='snow'?1:0,weatherTarget==='snow'?1:0,.045);weatherRain=blend(rain(prev),rain(weatherTarget),.22);weatherCloud=blend(cloud(prev),cloud(weatherTarget),.22);stormStrength=blend(prev==='storm'?1:0,weatherTarget==='storm'?1:0,.22);weatherTemp=blend(weatherModes[prev].temp,weatherModes[weatherTarget].temp,.22)}
 }
 async function njFetchWorld(){
   if(!njOnline.connected)return;
@@ -2676,7 +2681,7 @@ function njOnlineFrame(){
 }
 const njRenderOriginal=storybookRender;storybookRender=function(){njOnlineFrame();njRenderOriginal()};
 async function njDisconnect(signOut=true){
-  const was=!!njOnline.role;
+  const was=!!njOnline.role;if(was){njPairReset();njPairPanel.hidden=true;njSharedLeave();}
   if(njOnline.connected)njSend('bye',{role:njOnline.role,session:njOnline.sessionId});
   ++njOnline.generation;const channel=njOnline.channel;njOnline.channel=null;njOnline.connected=false;njOnline.role=null;njOnline.uid=null;njOnline.world=null;njOnline.lastPeer=0;njOnline.peerSession=null;njOnline.peerSeq=-1;njOnline.pendingWorld=false;njOnline.giftBusy=false;FB.ready=false;
   njDropRemote();try{if(channel)await njOnline.client.removeChannel(channel)}catch(_){}
@@ -2703,6 +2708,7 @@ async function njJoin(name,password,invite=''){
   channel.on('broadcast',{event:'emote'},({payload})=>{if(gen===njOnline.generation)njReceiveEmote(payload)});
   channel.on('broadcast',{event:'world'},()=>{if(gen===njOnline.generation)njFetchWorld()});
   channel.on('broadcast',{event:'gifts'},()=>{if(gen===njOnline.generation)njFetchGifts()});
+  channel.on('broadcast',{event:'shared'},()=>{if(gen===njOnline.generation&&njShared.ready)njSharedFetch()});
   channel.on('broadcast',{event:'bye'},({payload})=>{if(gen===njOnline.generation&&payload?.session===njOnline.peerSession&&payload?.role===njOther()){njOnline.lastPeer=0;njDropRemote()}});
   return new Promise((resolve,reject)=>{
     let settled=false;const timeout=setTimeout(()=>{if(!settled){settled=true;reject(Error('A conexão demorou demais. Confira o Realtime e tente novamente.'))}},16000);
@@ -2727,22 +2733,332 @@ $('njOnlineLogin').onsubmit=async e=>{
     me=njOnline.role;profileApply(me);try{localStorage.setItem('me',me)}catch(_){}
     if(!$('who').hidden){px=me==='Namorido'?-1:1;pz=8;welcomeActive=false;gardenCamera.ready=false;show('who',0);$('hud').style.visibility='';$('help').style.visibility='';}
     // Keep the game's existing local save and shelf. The online profile is fixed by the server.
-    await listen();njAccountMode(false);njOnlinePane.hidden=true;toast('Conectado como '+me+' ♡');
+    await njFetchWorld();await njSharedJoin();await listen();njAccountMode(false);njOnlinePane.hidden=true;toast('Conectado como '+me+' ♡');
   }catch(err){await njDisconnect();njMessage(err.message||'Falha ao entrar. Verifique a conexão.')}
   finally{$('njOnlinePassword').value='';njOnline.joining=false;$('njOnlineSubmit').disabled=$('njRegister').disabled=$('njOnlineName').disabled=$('njOnlinePassword').disabled=$('njInvite').disabled=!njConfig();njOnlineUI();syncMouseLock()}
 };
 setInterval(()=>{
   njOnlineUI();if(!njOnline.connected||njOnline.joining||!njOnline.role||me!==njOnline.role)return;
-  const now=performance.now();
+  const now=performance.now();njWorldObjects();njQuestUI();if(njShared.ready&&now-(njShared.lastPoll||0)>2800){njShared.lastPoll=now;njSharedFetch()}
   if(njOnline.lastPeer&&now-njOnline.lastPeer>7000){njOnline.lastPeer=0;njDropRemote()}
-  if(now-njOnline.lastSent>=250){
-    const p=njSnapshot(),core=JSON.stringify([p.rig,p.outfit,p.land,p.hold,p.accessory,p.snack]);
+  if(now-njOnline.lastSent>=125){
+    const p=njSnapshot(),core=JSON.stringify([p.rig,p.outfit,p.land,p.hold,p.accessory,p.snack,p.busy,p.pairMotion,p.activity]);
     if(core!==njOnline.core||now-njOnline.lastSent>=2000){njOnline.core=core;njOnline.lastSent=now;njSend('pose',p)}
   }
-  if(now-njOnline.lastWorldFetch>15000){njOnline.lastWorldFetch=now;njFetchWorld()}
-  if(now-njOnline.lastGiftFetch>20000){njOnline.lastGiftFetch=now;njFetchGifts()}
+  if(now-njOnline.lastWorldFetch>4000){njOnline.lastWorldFetch=now;njFetchWorld()}
+  if(now-njOnline.lastGiftFetch>6000){njOnline.lastGiftFetch=now;njFetchGifts()}
 },125);
 addEventListener('pagehide',()=>{if(njOnline.connected)njSend('bye',{role:njOnline.role,session:njOnline.sessionId})});
+
+
+/* ===== Jardim a dois: estado persistente, operações com revisão e tempo do servidor ===== */
+const njShared={rows:new Map(),cursor:null,offset:0,ready:false,busy:false,again:false,local:null,plotBusy:new Set(),claims:new Set(),decorBusy:false,decorDeferred:false,artBusy:false};
+function njSyncTime(){return Date.now()+(njShared.ready?njShared.offset:0)}
+function njSharedRow(k){return njShared.rows.get(k)}
+function njSharedValue(k){return njSharedRow(k)?.value}
+function njSharedJson(v){return JSON.parse(JSON.stringify(v))}
+function njSafeImage(img){return typeof img==='string'&&img.length<=240000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(img)}
+function njCleanDecor(v){return Array.isArray(v)?v.filter(d=>d&&Number.isInteger(d.type)&&d.type>=0&&d.type<decorTypes.length&&Number.isFinite(d.x)&&Number.isFinite(d.z)&&Math.hypot(d.x,d.z)<=38&&Number.isFinite(d.rot)).slice(0,100).map(d=>({type:d.type,x:d.x,z:d.z,rot:d.rot})):[]}
+function njCleanPlot(v){return v&&Number.isInteger(v.type)&&v.type>=0&&v.type<T.length&&Number.isFinite(v.at)&&Math.abs(v.at-njSyncTime())<3.2e12?{type:v.type,at:v.at,watered:!!v.watered}:null}
+function njSharedApply(row){
+ if(!row||typeof row.key!=='string'||!Number.isFinite(Number(row.revision)))return;
+ const old=njShared.rows.get(row.key);if(old&&Number(old.revision)>=Number(row.revision))return;
+ njShared.rows.set(row.key,row);const k=row.key,v=row.value;
+ if(k==='decor'){if(decorMode||njShared.decorBusy)njShared.decorDeferred=true;else{decorData=njCleanDecor(v);decorApply()}}
+ else if(k.startsWith('plot:')){const i=Number(k.slice(5));if(i>=0&&i<6&&!njShared.plotBusy.has(i)){cozy.plots[i]=njCleanPlot(v);if(!$('cozyPane').hidden)cozyRender()}}
+ else if(k==='art'&&njSafeImage(v?.img)){njArtShow(v.img)}
+ else if(k.startsWith('gift:')&&v?.to===njOnline.role&&v.from===njOther()){
+   if(v.kind==='food'){
+     const d=foodClean({items:[{...v.item,from:v.from}]}).items[0];
+     if(d&&!foodData.claimed.includes(d.id)&&!foodData.items.some(x=>x.id===d.id)&&foodData.items.length<100){foodData.items.unshift(d);foodData.claimed.push(d.id);foodSave();toast('🍰 '+v.from+' preparou uma comidinha para você!')}
+   }else if(v.kind==='letter'){try{const m=mailValid({...v.item,from:v.from,to:v.to});if(!mailData.inbox.some(x=>x.id===m.id)){mailData.inbox.unshift(m);mailSave();mailBadge();toast('💌 Uma cartinha chegou!')}}catch(_){}}
+ }else if(k.startsWith('memory:')&&v?.from===njOther()&&v.entry){
+   const e=actClean({entries:[v.entry]}).entries[0];if(e&&!actData.entries.some(x=>x.id===e.id)&&actData.entries.length<80&&actData.entries.reduce((n,x)=>n+(x.img?.length||0),0)+(e.img?.length||0)<1500000){actData.entries.unshift(e);actSave()}
+ }
+}
+async function njSharedFetch(full=false){
+ if(!njOnline.connected)return false;if(njShared.busy){njShared.again=true;return false}
+ const gen=njOnline.generation;njShared.busy=true;const sent=Date.now();
+ try{
+  const {data,error}=await njOnline.client.rpc('nj_sync_read',{p_after:full||!njShared.cursor?null:new Date(Date.parse(njShared.cursor)-5000).toISOString()});if(error||!data||!Array.isArray(data.rows))throw Error('Estado compartilhado indisponível');
+  if(gen!==njOnline.generation)return false;
+  const now=Date.parse(data.now);if(Number.isFinite(now)){const offset=now-(sent+Date.now())/2;njShared.offset=njShared.ready?njShared.offset*.65+offset*.35:offset;njShared.cursor=data.now}
+  for(const row of data.rows)njSharedApply(row);njShared.ready=true;return true;
+ }catch(e){console.warn('Sincronização:',e.message);return false}
+ finally{if(gen===njOnline.generation){njShared.busy=false;if(njShared.again){njShared.again=false;setTimeout(()=>njSharedFetch(),100)}}}
+}
+async function njSharedWrite(key,value,expected=Number(njSharedRow(key)?.revision||0)){
+ if(!njOnline.connected||!njShared.ready)return null;const gen=njOnline.generation;
+ try{const {data,error}=await njOnline.client.rpc('nj_sync_write',{p_key:key,p_value:value,p_expected:expected});if(gen!==njOnline.generation)return null;if(error)throw error;const row=Array.isArray(data)?data[0]:data;if(!row){await njSharedFetch();return null}njSharedApply(row);njSend('shared',{key});return row}
+ catch(e){console.warn('Não sincronizado:',key,e.message);return null}
+}
+async function njSharedJoin(){
+ njShared.rows.clear();njShared.cursor=null;njShared.offset=0;njShared.ready=false;njShared.busy=false;njShared.again=false;njShared.claims.clear();njShared.plotBusy.clear();njShared.plotDone?.clear();njShared.finished?.clear();
+ njShared.local={decor:njSharedJson(decorData),plots:njSharedJson(cozy.plots),treasures:actData.treasures.slice()};
+ decorData=[];decorApply();cozy.plots=Array(6).fill(null);actData.treasures=[];njArtShow('');
+ if(!await njSharedFetch(true))throw Error('Não consegui carregar o jardim compartilhado. Entre novamente.');
+}
+function njSharedLeave(){
+ if(njShared.local){decorData=njShared.local.decor;decorApply();cozy.plots=njShared.local.plots;actData.treasures=njShared.local.treasures;njArtShow(artLatest()?.img||'');actTreasures.forEach((t,i)=>t.g.visible=!actData.treasures.includes(i))}
+ njShared.local=null;njShared.rows.clear();njShared.ready=false;njShared.cursor=null;njShared.busy=false;njShared.claims.clear();njShared.plotBusy.clear();njShared.plotDone?.clear();njShared.finished?.clear();njShared.decorBusy=false;njShared.decorDeferred=false;njShared.offset=0;
+}
+const njArtShow=artDisplay;
+artDisplay=function(img){njArtShow(img);if(njOnline.connected&&njShared.ready&&njSafeImage(img)&&!njShared.artBusy){njShared.artBusy=true;njSharedWrite('art',{img}).then(ok=>{if(!ok){njArtShow(njSharedValue('art')?.img||'');toast('O cavalete mudou. Tente expor novamente.')}}).finally(()=>njShared.artBusy=false)}};
+const njActEntryShared=actEntry;actEntry=function(kind,title,body,img){
+ const ok=njActEntryShared(kind,title,body,img);
+ if(ok&&njOnline.connected&&njShared.ready&&['photo','paint','note','wish'].includes(kind)){const entry=actData.entries[0];njSharedWrite('memory:'+entry.id,{from:njOnline.role,entry},0)}
+ return ok
+};
+const njDecorLocalSave=decorSave;decorSave=function(){
+ if(!njOnline.role)return njDecorLocalSave();if(!njShared.ready)return;
+ if(njShared.decorBusy){njShared.decorDeferred=true;toast('Aguarde a decoração sincronizar.');return}
+ njShared.decorBusy=true;njSharedWrite('decor',njCleanDecor(decorData)).then(row=>{njShared.decorBusy=false;njShared.decorDeferred=false;decorData=njCleanDecor(njSharedValue('decor'));if(decorMode)decorEnd();decorApply();if(!row)toast('A decoração mudou em outro aparelho. Tente de novo.')});
+};
+const njCozyLocalSave=cozySave;cozySave=function(){if(!njOnline.role)njCozyLocalSave()};
+const njGrowthLocal=growth;growth=function(p){return njOnline.role?(p?cl((njSyncTime()-p.at)/growMs,0,1):0):njGrowthLocal(p)};
+const njCozyActionLocal=$('cozyAction').onclick;
+$('cozyAction').onclick=async()=>{
+ if(!njOnline.role)return njCozyActionLocal();if(!njShared.ready)return;
+ const i=plotSelected,key='plot:'+i,p=cozy.plots[i];if(njShared.plotBusy.has(i))return;
+ if(p&&growth(p)>=1)return startPlotHarvest(i);
+ if(p&&!p.watered)return startWater(i);if(p)return;
+ njShared.plotBusy.add(i);const row=await njSharedWrite(key,{type:Number(seed.value),at:njSyncTime(),watered:false});
+ njShared.plotBusy.delete(i);cozy.plots[i]=njCleanPlot(njSharedValue(key));cozyRender();
+ if(row){soundNoise(.18,1000,.07);toast('Semente plantada no jardim de vocês ♡')}else toast('Este canteiro já mudou. Tente de novo.')
+};
+const njPlotHarvestLocal=startPlotHarvest,njWaterLocal=startWater;
+startPlotHarvest=async function(i){
+ if(!njOnline.role)return njPlotHarvestLocal(i);const p=cozy.plots[i],key='plot:'+i;if(!p||growth(p)<1||basket.length>=12||!plotViews[i].plant||collectAction||watering||njShared.plotBusy.has(i))return;
+ njShared.plotBusy.add(i);const row=await njSharedWrite(key,{empty:true});
+ if(row&&njOnline.role){njPlotHarvestLocal(i);if(collectAction?.plot===i)return}
+ njShared.plotBusy.delete(i);cozy.plots[i]=njCleanPlot(njSharedValue(key));if(!row)toast('Seu amor já colheu esta flor.')
+};
+startWater=async function(i){
+ if(!njOnline.role)return njWaterLocal(i);const p=cozy.plots[i],key='plot:'+i;if(!p||p.watered||watering||collectAction||njShared.plotBusy.has(i))return;
+ njShared.plotBusy.add(i);const row=await njSharedWrite(key,{...p,watered:true,at:p.at-60000});
+ if(row&&njOnline.role){njWaterLocal(i);if(watering?.i===i)return}
+ njShared.plotBusy.delete(i);cozy.plots[i]=njCleanPlot(njSharedValue(key));if(!row)toast('O canteiro mudou. Tente novamente.')
+};
+function njFlowerKey(f){return 'flower:'+land+':'+fl.indexOf(f)}
+function njClaimHidden(k){const v=njSharedValue(k);return !!v&&(!v.until||v.until>njSyncTime())}
+const njPickLocal=pickIt;
+pickIt=async function(){
+ if(!njOnline.role)return njPickLocal();const f=near;if(!gardenMouseAllowed()||!f||f.got||basket.length>=12||!njShared.ready)return;
+ const key=njFlowerKey(f);if(njClaimHidden(key)||njShared.claims.has(key))return;
+ njShared.claims.add(key);const row=await njSharedWrite(key,{by:njOnline.role,until:njSyncTime()+45000});
+ if(row&&fl.includes(f)&&gardenMouseAllowed()){near=f;f.got=false;njPickLocal();if(collectAction?.f===f)return}
+ njShared.claims.delete(key);if(!row)toast('Seu amor chegou primeiro a essa flor.')
+};$('pick').onclick=pickIt;
+const njCatchLocal=catchButterfly;
+catchButterfly=async function(){
+ if(!njOnline.role)return njCatchLocal();const b=butterflyNear;if(!b||!gardenMouseAllowed()||!b.g.visible)return;
+ const key='butter:'+b.id;if(njClaimHidden(key)||njShared.claims.has(key))return;
+ njShared.claims.add(key);const row=await njSharedWrite(key,{by:njOnline.role,caught:true});
+ if(row&&gardenMouseAllowed()){butterflyNear=b;njCatchLocal();if(collectAction?.b===b)return}
+ njShared.claims.delete(key);if(!row)toast('Essa borboleta já foi capturada.')
+};$('butterCatch').onclick=catchButterfly;
+const njButterLocalTick=butterTick;butterTick=function(dt){njButterLocalTick(dt);if(!njOnline.role)return;for(const b of butterflies){const k='butter:'+b.id;if(njClaimHidden(k)&&!njShared.claims.has(k)){b.g.visible=false;if(butterflyNear===b){butterflyNear=null;setGardenButton($('butterCatch'),null)}}}};
+const njTreasureLocal=actFind;actFind=async function(){
+ if(!njOnline.role)return njTreasureLocal();const i=actTreasureNear;if(i<0||!gardenMouseAllowed()||njSharedValue('treasure:'+i))return;
+ const k='treasure:'+i;if(njShared.claims.has(k))return;njShared.claims.add(k);const row=await njSharedWrite(k,{by:njOnline.role});njShared.claims.delete(k);
+ if(row){actEvent('treasure',actTreasureNames[i],'Encontrado no jardim compartilhado.');soundChime();toast('Tesouro encontrado para vocês dois ♡')}njWorldObjects()
+};
+function njWorldObjects(){
+ if(!njShared.ready||!njOnline.role)return;
+ if(!decorMode&&!njShared.decorBusy&&njShared.decorDeferred){njShared.decorDeferred=false;decorData=njCleanDecor(njSharedValue('decor'));decorApply()}
+ for(const i of [...njShared.plotBusy])if(watering?.i!==i&&collectAction?.plot!==i&&!njShared.plotWaiting?.has(i)){/* in-flight updates are released by their handlers */if(njShared.plotDone?.has(i)){njShared.plotBusy.delete(i);njShared.plotDone.delete(i);cozy.plots[i]=njCleanPlot(njSharedValue('plot:'+i))}}
+ for(const key of [...njShared.claims]){if(key.startsWith('flower:')&&collectAction?.f&&njFlowerKey(collectAction.f)===key||key.startsWith('butter:')&&collectAction?.b&&'butter:'+collectAction.b.id===key)continue;if(njShared.finished?.has(key)){njShared.claims.delete(key);njShared.finished.delete(key)}}
+ fl.forEach((f,i)=>{const k='flower:'+land+':'+i;if(!njShared.claims.has(k)){const hide=njClaimHidden(k);if(f.got!==hide){f.got=hide;f.g.visible=!hide;flowerNext=0}}});
+ for(let i=0;i<actTreasures.length;i++){const found=!!njSharedValue('treasure:'+i);actTreasures[i].g.visible=!found;if(found&&!actData.treasures.includes(i))actData.treasures.push(i)}
+}
+njShared.plotDone=new Set();njShared.finished=new Set();
+const njCollectSharedTick=collectTick;collectTick=function(dt){const a=collectAction;njCollectSharedTick(dt);if(a&&!collectAction&&njOnline.role){if(a.f){njShared.finished.add(njFlowerKey(a.f));njQuestContribution()}if(a.b)njShared.finished.add('butter:'+a.b.id);if(Number.isInteger(a.plot))njShared.plotDone.add(a.plot)}};
+const njWaterSharedTick=waterTick;waterTick=function(dt){const a=watering;njWaterSharedTick(dt);if(a&&!watering&&njOnline.role)njShared.plotDone.add(a.i)};
+const njCancelShared=cancelCollect;cancelCollect=function(){const a=collectAction;njCancelShared();if(a&&njOnline.role){if(a.f)njShared.finished.add(njFlowerKey(a.f));if(a.b)njShared.finished.add('butter:'+a.b.id);if(Number.isInteger(a.plot))njShared.plotDone.add(a.plot)}};
+const njFoodGiftLocal=foodGift;foodGift=function(id){
+ if(!njOnline.role)return njFoodGiftLocal(id);const item=foodData.items.find(f=>f.id===id);if(!item)return;
+ actHeader('foodGift','Um prato para '+njOther());const message=actEl('textarea');message.placeholder='Um recadinho para seu amor';message.maxLength=600;
+ actBody.append(actEl('p',foodNames[item.type]),message);const btn=actButton('Entregar agora ♡',async()=>{btn.disabled=true;const row=await njSharedWrite('gift:'+item.id,{kind:'food',from:njOnline.role,to:njOther(),item,message:message.value.trim()},0);btn.disabled=false;if(row){foodData.items=foodData.items.filter(x=>x.id!==id);if(foodData.held===id)foodData.held=null;foodSave();foodHeldRefresh();actClose();toast('Prato entregue para '+njOther()+' ♡')}else actMessage('Já entregue ou sem conexão. Confira a despensa.')},'njPrimary');actRow(btn,actButton('Voltar',()=>foodInspect(id)))
+};
+const njMailComposeLocal=mailCompose;mailCompose=function(local){
+ if(!njOnline.role||local)return njMailComposeLocal(local);if(!$('mailForm').reportValidity()||!$('mailText').value.trim())return;
+ const m={id:crypto.randomUUID(),from:njOnline.role,to:njOther(),title:$('mailTitle').value.trim()||'Uma cartinha para você',body:$('mailText').value.trim(),t:njSyncTime(),gift:$('mailAttach').value||undefined,read:false};
+ njSharedWrite('gift:'+m.id,{kind:'letter',from:njOnline.role,to:njOther(),item:m},0).then(row=>{if(!row){toast('Carta não enviada. Tente novamente.');return}mailData.sent.unshift(m);mailSave();mailBadge();$('mailForm').reset();mailRender('sent');mailRead(m);soundChime();toast('Cartinha entregue ♡')})
+};
+
+
+/* ===== Interações cooperativas: ambos os bonecos usam a mesma coreografia ===== */
+const njPairLabels={hug:'Abraçar',kiss:'Beijar',hand:'Dar as mãos',dance:'Dançar juntinhos',picnic:'Sentar juntinhos',stars:'Deitar e ver estrelas'};
+const njPairDur={hug:5200,kiss:4000,hand:600000,dance:13000,picnic:600000,stars:600000};
+const njPair={busy:false,active:null,last:null,first:false,walk:null,stop:false,seen:'',ended:false};
+const njPairPanel=document.createElement('section');njPairPanel.id='njPairPanel';njPairPanel.hidden=true;
+njPairPanel.innerHTML='<div id="njPairTitle">Juntinhos ♡</div><div id="njPairChoices"></div><div id="njPairMessage"></div><div id="njPairReply" hidden><button id="njPairYes">Aceitar ♡</button><button id="njPairNo">Agora não</button></div><button id="njPairSky" hidden>Olhar para o céu</button><button id="njPairCancel" hidden>Soltar / terminar</button>';
+document.body.append(njPairPanel);
+const njPairToggle=document.createElement('button');njPairToggle.textContent='♡ Juntinhos';njOnlineActions.append(njPairToggle);
+for(const [k,label] of Object.entries(njPairLabels)){const b=document.createElement('button');b.textContent=({hug:'🫂 ',kiss:'💋 ',hand:'🤝 ',dance:'♪ ',picnic:'🧺 ',stars:'🌙 '})[k]+label;b.onclick=()=>njPairRequest(k);$('njPairChoices').append(b)}
+const njPairStyle=document.createElement('style');njPairStyle.textContent='#njPairPanel[hidden],#njPairPanel [hidden]{display:none!important}#njPairPanel{position:fixed;right:12px;top:calc(225px + env(safe-area-inset-top,0px));z-index:45;background:#fff8e9f5;color:#354e41;border:1px solid #c6d4bd;border-radius:19px;padding:12px;box-shadow:0 8px 28px #24382f35;width:min(232px,calc(100vw - 24px));max-height:55dvh;overflow:auto;font:600 13px system-ui}#njPairTitle{font:600 20px Georgia;margin-bottom:8px}#njPairChoices{display:grid;grid-template-columns:1fr;gap:6px}#njPairPanel button{color:#354d3c;background:#e7eddd;border:1px solid #cbd7c1;border-radius:12px;padding:9px 10px;text-align:left;font:600 13px system-ui;cursor:pointer}#njPairPanel button:hover{background:#f8e1db}#njPairReply{display:flex;gap:5px}#njPairMessage{line-height:1.4;margin:8px 0}#njPairCancel{width:100%;text-align:center!important}#njPairYes{background:#477655!important;color:white!important} @media(max-height:650px){#njPairPanel{top:130px;max-height:54dvh}}';
+document.head.append(njPairStyle);
+njPairToggle.onclick=()=>{njPairPanel.hidden=!njPairPanel.hidden;syncMouseLock()};
+function njPairValue(){
+ const row=njSharedRow('pair'),p=row?.value;if(!p||!Object.hasOwn(njPairDur,p.kind)||!['request','active'].includes(p.status)||p.land!==land)return null;
+ const at=Date.parse(row.updated_at),age=njSyncTime()-at;if(!Number.isFinite(age)||age< -4000||age>(p.status==='request'?18000:njPairDur[p.kind]+1500))return null;
+ if(!p.sessions||p.sessions[njOnline.role]!==njOnline.sessionId||p.sessions[njOther()]!==njOnline.peerSession)return null;
+ if(p.status==='active'&&(!p.m||![p.m.x,p.m.z,p.heading,p.axis].every(Number.isFinite)||!['Namorido','Namorida'].every(r=>p.origins?.[r]&&[p.origins[r].x,p.origins[r].z,p.origins[r].a].every(Number.isFinite))))return null;
+ return {...p,at,age,revision:Number(row.revision)}
+}
+const njPairBaseAllowed=gardenMouseAllowed;
+gardenMouseAllowed=function(){return njPairPanel.hidden&&!njPairValue()?.status&&!njPair.active&&njPairBaseAllowed()};
+function njPairIdle(){return mode==='w'&&njPairBaseAllowed()&&!picnicRest&&!skyRest&&!decorMode&&!carrying&&!foodHeldRoot.visible&&!actPhoto&&njPeerHere()&&njOnline.remote?.land===land}
+function njPairNear(){const f=njOnline.remote;return f&&Math.hypot(px-f.root.position.x,pz-f.root.position.z)<2.7}
+function njPairOrigin(){return {x:px,z:pz,a:chibi.rotation.y}}
+function njPairPeerOrigin(){const f=njOnline.remote;return {x:f.root.position.x,z:f.root.position.z,a:new THREE.Euler().setFromQuaternion(f.root.quaternion,'YXZ').y}}
+function njPairSafe(x,z,r=.40){
+ if(!Number.isFinite(x)||!Number.isFinite(z)||Math.hypot(x,z)>37.1||Math.hypot(x-12.5,z-8)<2.65+r||picnicCollision(x,z,x+100,z+100))return false;
+ if(plotViews.some(v=>Math.hypot(x-v.g.position.x,z-v.g.position.z)<.75+r))return false;
+ if(decorData.some(d=>Math.hypot(x-d.x,z-d.z)<decorRadii[d.type]+r))return false;
+ if(TREES.some(t=>Math.hypot(x-t.position.x,z-t.position.z)<.50+r))return false;
+ if(actStations.some(t=>t.id!=='fish'&&Math.hypot(x-t.x,z-t.z)<.68+r))return false;
+ return true
+}
+function njPairTargets(kind,m,heading,axis,sepOverride){
+ const side=kind==='hand'||kind==='picnic'||kind==='stars',d=sepOverride||(kind==='kiss'?.68:kind==='hug'?.72:kind==='dance'?.88:kind==='stars'?1.35:.88);
+ const ux=side?Math.cos(heading):Math.cos(axis),uz=side?-Math.sin(heading):Math.sin(axis);
+ return {Namorido:{x:m.x-ux*d/2,z:m.z-uz*d/2,a:side?heading:Math.atan2(-ux,-uz)},Namorida:{x:m.x+ux*d/2,z:m.z+uz*d/2,a:side?heading:Math.atan2(ux,uz)}}
+}
+async function njPairRequest(kind){
+ if(njPair.busy||!njPairIdle()||!njPairNear()||njPairValue()){toast('Aproxime-se e deixe as mãos livres.');return}
+ const f=njOnline.remote;if(f.busy){toast('Seu amor está ocupado agora.');return}
+ const origins={[njOnline.role]:njPairOrigin(),[njOther()]:njPairPeerOrigin()};
+ njPair.busy=true;const row=await njSharedWrite('pair',{kind,status:'request',from:njOnline.role,land,sessions:{[njOnline.role]:njOnline.sessionId,[njOther()]:njOnline.peerSession},origins});njPair.busy=false;
+ if(!row)toast('Outro convite chegou primeiro.');else{njPairPanel.hidden=false;syncMouseLock()}
+}
+async function njPairAnswer(accept){
+ const p=njPairValue();if(!p||p.status!=='request'||p.from===njOnline.role||njPair.busy)return;
+ if(!accept)return njPairEnd();
+ if(!njPairIdle()||!njPairNear()){toast('Aproxime-se do seu amor primeiro.');return}
+ const origins={[njOnline.role]:njPairOrigin(),[njOther()]:njPairPeerOrigin()},a=origins.Namorido,b=origins.Namorida;
+ const center={x:(a.x+b.x)/2,z:(a.z+b.z)/2},axis=Math.atan2(b.z-a.z,b.x-a.x),heading=['hand','picnic','stars'].includes(p.kind)?-axis:origins[p.from].a;
+ let m=center,targets=null;
+ // All poses share a collision-tested midpoint. Do not snap into props or steep terrain.
+ const offsets=[[0,0],[.65,0],[-.65,0],[0,.65],[0,-.65],[1,0],[-1,0],[0,1],[0,-1]];
+ for(const [dx,dz] of offsets){const c={x:center.x+dx,z:center.z+dz},t=njPairTargets(p.kind,c,heading,axis);let valid=Object.values(t).every(q=>njPairSafe(q.x,q.z));
+  if(valid&&['Namorido','Namorida'].every(role=>[.4,.65,.85].every(v=>njPairSafe(THREE.MathUtils.lerp(origins[role].x,t[role].x,v),THREE.MathUtils.lerp(origins[role].z,t[role].z,v),.26)))&&Math.abs(H(t.Namorido.x,t.Namorido.z)-H(t.Namorida.x,t.Namorida.z))<.12){m=c;targets=t;break}}
+ if(!targets){toast('Aqui está apertado. Procurem um espaço livre.');return}
+ njPair.busy=true;const row=await njSharedWrite('pair',{kind:p.kind,status:'active',from:p.from,land,sessions:p.sessions,origins,m,axis,heading},p.revision);njPair.busy=false;if(!row)toast('O convite já mudou. Tente novamente.')
+}
+async function njPairEnd(){
+ const p=njPairValue();if(!p||njPair.busy){njPairPanel.hidden=true;return}
+ njPair.busy=true;const row=await njSharedWrite('pair',{status:'ended',kind:p.kind,land,sessions:p.sessions,from:p.from},p.revision);njPair.busy=false;if(!row)toast('Não consegui terminar a interação.');else{njPairReset();njPairPanel.hidden=true;syncMouseLock()}
+}
+$('njPairSky').onclick=()=>{njPair.sky=!njPair.sky;$('njPairSky').textContent=njPair.sky?'Ver nós dois':'Olhar para o céu'};
+$('njPairYes').onclick=()=>njPairAnswer(true);$('njPairNo').onclick=()=>njPairAnswer(false);$('njPairCancel').onclick=njPairEnd;
+function njPairReset(){
+ if(!njPair.active)return;njPair.active=null;njPair.walk=null;njPair.ended=false;njPair.last=null;njPairPanel.hidden=true;njPair.sky=false;njPairHeart.visible=false;
+ chibi.rotation.set(0,chibi.rotation.y,0,'YXZ');chibiHead.position.set(0,1.48,.02);chibiHead.rotation.set(0,0,0);chibiBody.position.y=0;chibiBody.rotation.set(0,0,0);chibiLegs.forEach(l=>l.rotation.set(0,0,0));chibiArms.forEach((l,i)=>l.rotation.set(0,0,i===0?-.025:.025));
+ chibi.position.set(px,picnicGround(px,pz),pz);chibi.scale.setScalar(.72);chibiHead.visible=!firstPerson;gardenCamera.ready=false;
+ if(njPair.first&&!firstPerson)$('cameraMode').click();njPair.first=false;syncMouseLock();
+}
+function njPairUpdateUI(){
+ const p=njPairValue(),peer=njPeerHere();$('njPairSky').hidden=!(p?.status==='active'&&p.kind==='stars');if(!peer||!njOnline.role){njPairPanel.hidden=true;return}
+ if(p&&njPair.seen!==p.revision){njPair.seen=p.revision;njPairPanel.hidden=false;if(p.status==='request'&&p.from!==njOnline.role){soundChime();toast(njOther()+' quer '+njPairLabels[p.kind].toLowerCase()+' ♡')}}
+ if(!p&&njPair.active){njPairReset();njPairPanel.hidden=true}
+ if(!p&&!njPairNear()&&!njPairPanel.hidden)njPairPanel.hidden=true;
+ if(p){njOnlineActions.hidden=false;$('njPairChoices').hidden=true;$('njPairReply').hidden=!(p.status==='request'&&p.from!==njOnline.role);$('njPairCancel').hidden=p.status==='request'&&p.from!==njOnline.role;$('njPairMessage').textContent=p.status==='request'?(p.from===njOnline.role?'Aguardando '+njOther()+'…':njOther()+' quer '+njPairLabels[p.kind].toLowerCase()+'.'):(p.kind==='hand'?(p.from===njOnline.role?'Caminhe com WASD ou o joystick.':'Seu amor guia o passeio.'):'Um momento só de vocês ♡');njPairPanel.hidden=false}
+ else{$('njPairChoices').hidden=false;$('njPairReply').hidden=true;$('njPairCancel').hidden=true;$('njPairMessage').textContent='';}
+}
+const njOnlineUIWithPair=njOnlineUI;njOnlineUI=function(){njOnlineUIWithPair();if(!njOnline.connected||!njShared.ready)return;njPairUpdateUI()};
+function njAngle(a,b,t){return a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t}
+function njPairPose(rig,p,role,clock,override){
+ const [root,body,head,left,right,legL,legR]=rig,other=role==='Namorido'?'Namorida':'Namorido',side=role==='Namorido'?-1:1;
+ const kind=p.kind,elapsed=Math.max(0,(clock-p.at-1100)/1000),duration=(njPairDur[kind]-1100)/1000;
+ const approach=THREE.MathUtils.smoothstep(elapsed,0,1),out=kind==='hand'||kind==='picnic'||kind==='stars'?0:THREE.MathUtils.smoothstep(elapsed,duration-.85,duration);
+ const amount=approach*(1-out);
+ let targets=override||njPairTargets(kind,p.m,p.heading,p.axis),t=targets[role],o=targets[other],orig=p.origins[role];
+ const close=THREE.MathUtils.smoothstep(elapsed,1,1.6)*(1-out),step=Math.sin(elapsed*14),stride=(approach<1?(1-approach)*.8:0);
+ const x=THREE.MathUtils.lerp(orig.x,t.x,approach),z=THREE.MathUtils.lerp(orig.z,t.z,approach);
+ root.position.set(x,picnicGround(x,z)+Math.abs(step)*stride*.04,z);root.rotation.set(0,njAngle(orig.a,t.a,approach),0,'YXZ');root.scale.setScalar(.72);
+ body.position.y=0;body.rotation.set(0,0,0);head.position.set(0,1.48,.02);head.rotation.set(0,0,0);
+ left.rotation.set(-step*.12*stride,0,-.025);right.rotation.set(step*.12*stride,0,.025);legL.rotation.set(step*.22*stride,0,0);legR.rotation.set(-step*.22*stride,0,0);
+ legL.position.y=legR.position.y=.56;
+ const breathing=Math.sin(elapsed*2.4)*.012*close;
+ if(kind==='hug'||kind==='kiss'){
+   // Arm sweep wraps around the shoulders, with an offset to keep the two hands from sharing a point.
+   const hugging=kind==='hug',lift=hugging?1.46:.98;
+   left.rotation.set(lift*close,0,-.35*close-.025);right.rotation.set(lift*close,0,.35*close+.025);
+   body.rotation.z=side*.045*close;
+   head.rotation.z=side*(hugging?.17:.23)*close;
+   head.rotation.x=(hugging?.03:-.08)*close;
+   // Nose clearance is preserved by a small lateral offset in the kiss.
+   if(!hugging){head.position.x=side*.035*close;head.position.z=.02-.035*close}
+   else head.position.z=.02+.02*close;
+   body.position.y=breathing;
+ }else if(kind==='hand'||kind==='dance'){
+   const walk=kind==='hand'&&override?.walking?1:0;
+   if(walk){const v=Math.sin(elapsed*13);root.position.y+=Math.abs(v)*.065;legL.rotation.x=v*.23;legR.rotation.x=-v*.23}
+   if(kind==='dance'){const v=Math.sin(elapsed*4.1);root.position.y+=Math.abs(v)*.055*close;body.rotation.z=side*v*.12*close;legL.rotation.x=.13*v*close;legR.rotation.x=-.13*v*close;head.rotation.z=-body.rotation.z*.8}
+   // Aim the inner hand toward the common point instead of extending it through the partner.
+   const inner=role==='Namorido'?right:left, outer=role==='Namorido'?left:right;
+   if(kind==='hand'){inner.rotation.z=side===-1?1.02*close:-1.02*close;inner.rotation.x=.09*close;outer.rotation.x=walk?step*.17:0}
+   else{left.rotation.set(1.08*close,0,-.13*close);right.rotation.set(1.08*close,0,.13*close)}
+ }else if(kind==='picnic'){legL.rotation.x=legR.rotation.x=1.48*close;left.rotation.x=right.rotation.x=.30*close;root.position.y-=.05*close;head.rotation.y=-side*.35*close;head.rotation.z=side*.10*close}
+ else if(kind==='stars'){root.rotation.x=Math.PI/2*close;root.position.y+=.35*close;left.rotation.z=-.13*close;right.rotation.z=.13*close;head.rotation.y=-side*.35*close}
+ return {x,z};
+}
+function njHandTargets(p,dt){
+ if(!njPair.walk)njPair.walk={m:{...p.m},heading:p.heading,walking:false};
+ const w=njPair.walk;if(p.from===njOnline.role){
+  let m=0,s=0;if(keys.KeyW||keys.ArrowUp)m++;if(keys.KeyS||keys.ArrowDown)m--;if(keys.KeyD||keys.ArrowRight)s++;if(keys.KeyA||keys.ArrowLeft)s++;
+  if(stick){s+=cl((stick.x-stick.x0)/40,-1,1);m+=cl(-(stick.y-stick.y0)/40,-1,1)}
+  const n=Math.max(1,Math.hypot(m,s)),a=gardenCamera.angle,dx=(-Math.sin(a)*m+Math.cos(a)*s)/n,dz=(-Math.cos(a)*m-Math.sin(a)*s)/n;w.walking=Math.hypot(dx,dz)>.04;
+  if(w.walking&&p.age>2300){const h=njAngle(w.heading,Math.atan2(-dx,-dz),1-Math.exp(-dt*5)),c={x:w.m.x+dx*dt*2.25,z:w.m.z+dz*dt*2.25},t=njPairTargets('hand',c,h,p.axis);if(Object.values(t).every(q=>njPairSafe(q.x,q.z))&&Math.abs(H(t.Namorido.x,t.Namorido.z)-H(t.Namorida.x,t.Namorida.z))<.12){w.m=c;w.heading=h}else w.walking=false}
+ }else{
+  const q=njOnline.remote?.pairMotion;if(q&&q.rev===p.revision&&Number.isFinite(q.x)&&Number.isFinite(q.z)&&Math.hypot(q.x,q.z)<39&&Number.isFinite(q.heading)){const k=1-Math.exp(-dt*12);w.m.x+=(q.x-w.m.x)*k;w.m.z+=(q.z-w.m.z)*k;w.heading=njAngle(w.heading,q.heading,k);w.walking=!!q.walking}
+ }
+ const t=njPairTargets('hand',w.m,w.heading,p.axis);t.walking=w.walking;return t
+}
+function njPairLocalTick(dt){
+ const p=njPairValue();if(!p||p.status!=='active'||!njPeerHere()){if(njPair.active)njPairReset();return false}
+ if(!njPair.active||njPair.active.revision!==p.revision){njPairReset();njPair.active=p;njPair.first=firstPerson;if(firstPerson)$('cameraMode').click();chibiHead.visible=true;for(const k in keys)keys[k]=0;stick=null;sk.style.display='none';syncMouseLock()}
+ const clock=njSyncTime(),targets=p.kind==='hand'?njHandTargets(p,dt):null;
+ const pos=njPairPose(njRig(),p,njOnline.role,clock,targets);px=pos.x;pz=pos.z;carryRoot.visible=false;foodHeldRoot.visible=false;chibiStride=0;
+ njPair.last={p,targets,clock};followGarden(dt,0,0);if(njPair.sky&&p.kind==='stars'){const aim=new THREE.Vector3(px,H(px,pz)+.52,pz+Math.cos(p.heading)*.8);cam.position.lerp(aim,1-Math.exp(-dt*5));cam.lookAt(cam.position.clone().add(new THREE.Vector3(0,8,-.8)));}lightFollow();soundTick(targets?.walking?dt*2:0);flowerBatchTick();near=null;setGardenButton($('pick'),null);setGardenButton($('seatAction'),null);return true
+}
+const njPairLook=look;look=function(dt){
+ if(njPairLocalTick(dt))return;
+ const ox=px,oz=pz;njPairLook(dt);
+ // Ordinary walking stops at the other avatar's body, without blocking a deliberate move away.
+ const f=njOnline.remote;if(njPeerHere()&&f?.land===land&&!seatState&&!picnicRest&&!skyRest&&!watering&&!collectAction&&!picnicEating&&mode==='w'){
+  const d0=Math.hypot(ox-f.root.position.x,oz-f.root.position.z),d1=Math.hypot(px-f.root.position.x,pz-f.root.position.z);
+  if(d1<.60&&d1<d0-.0001){px=ox;pz=oz;chibi.position.x=px;chibi.position.z=pz;followGarden(dt,0,0)}
+ }
+};
+const njPairSnapshot=njSnapshot;njSnapshot=function(){const p=njPairSnapshot();p.activity=actPane.hidden?'':(['cook','recipe','food','foodView','foodGift','recipeDone'].includes(actScreen)?'Cozinhando':['fish','fishCollection','fishView'].includes(actScreen)?'Pescando':actScreen==='paint'?'Pintando':'');p.busy=!njPairBaseAllowed()||!!picnicRest||!!skyRest||!!decorMode||carrying||foodHeldRoot.visible||!!njPair.active;p.pairMotion=njPair.active?.kind==='hand'&&njPair.active.from===njOnline.role&&njPair.walk?{rev:njPair.active.revision,x:njPair.walk.m.x,z:njPair.walk.m.z,heading:njPair.walk.heading,walking:njPair.walk.walking}:null;return p};
+const njPairReceivePose=njReceivePose;njReceivePose=function(p){njPairReceivePose(p);const f=njOnline.remote;if(f&&p?.role===njOther()&&p.session===njOnline.peerSession&&p.seq===njOnline.peerSeq){f.busy=!!p.busy;f.pairMotion=p.pairMotion||null;const activity=['Cozinhando','Pescando','Pintando'].includes(p.activity)?p.activity:'';if(f.activity!==activity){njRemoveName(f.name);f.name=njNameSprite(p.role+(activity?' · '+activity:''));if(activity)f.name.scale.x=1.75;f.activity=activity}}};
+const njPairHeart=njNameSprite('♡');njPairHeart.visible=false;njPairHeart.scale.set(.60,.165,1);
+const njPairRemoteFrame=njOnlineFrame;njOnlineFrame=function(){
+ njPairRemoteFrame();const f=njOnline.remote,l=njPair.last,p=njPair.active;njPairHeart.visible=false;if(!f||!l||!p||l.p.revision!==p.revision||mode!=='w')return;
+ njPairPose([f.root,f.body,f.head,...f.arms,...f.legs],p,njOther(),l.clock,l.targets);f.root.updateMatrixWorld(true);f.name.position.copy(f.root.position);f.name.position.y+=p.kind==='stars'?.95:1.75;if(['hug','kiss','dance'].includes(p.kind)&&p.age>2300&&p.age<njPairDur[p.kind]-350){njPairHeart.visible=true;njPairHeart.position.copy(chibi.position).add(f.root.position).multiplyScalar(.5);njPairHeart.position.y+=1.7+.09*Math.sin(p.age/480)}
+};
+const njPairActCan=actCanOpen;actCanOpen=function(){return !njPair.active&&!njPairValue()&&njPairActCan()};
+addEventListener('keydown',e=>{if(e.code==='Escape'&&!njPairPanel.hidden){if(njPairValue())njPairEnd();else{njPairPanel.hidden=true;syncMouseLock()}}},true);
+
+function njHandLeader(){return njPair.active?.kind==='hand'&&njPair.active.from===njOnline.role}
+addEventListener('keydown',e=>{if(njHandLeader()&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){keys[e.code]=1;e.preventDefault()}},true);
+let njHandPointer=null;
+cv.addEventListener('pointerdown',e=>{if(njHandLeader()&&e.pointerType!=='mouse'&&e.clientX<innerWidth*.55){njHandPointer=e.pointerId;stick={x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY};sk.style.display='block';sk.style.left=e.clientX-45+'px';sk.style.top=e.clientY-45+'px';cv.setPointerCapture(e.pointerId);e.preventDefault();e.stopImmediatePropagation()}},true);
+cv.addEventListener('pointermove',e=>{if(e.pointerId===njHandPointer&&stick){stick.x=e.clientX;stick.y=e.clientY;e.stopImmediatePropagation()}},true);
+function njHandPointerEnd(e){if(e.pointerId===njHandPointer){njHandPointer=null;stick=null;sk.style.display='none';e.stopImmediatePropagation()}}
+cv.addEventListener('pointerup',njHandPointerEnd,true);cv.addEventListener('pointercancel',njHandPointerEnd,true);
+$('hud').addEventListener('click',e=>{if(njPair.active&&e.target.closest('button')){e.preventDefault();e.stopImmediatePropagation()}},true);
+const njQuestButton=document.createElement('button');njQuestButton.textContent='🌷 Colher 6 flores juntos';$('njPairChoices').append(njQuestButton);
+const njQuestHud=document.createElement('button');njQuestHud.id='njQuestHud';njQuestHud.hidden=true;njQuestHud.style.cssText='position:fixed;top:calc(135px + env(safe-area-inset-top,0px));left:12px;z-index:16;border-radius:16px;background:#fff7df;color:#405b3e;border:1px solid #c6d4b5;padding:8px 10px;font:600 12px system-ui;max-width:160px;text-align:left';document.body.append(njQuestHud);
+njQuestButton.onclick=async()=>{if(!njPairIdle()||!njPeerHere())return;const q=njSharedValue('quest');if(q&&!q.done&&njSyncTime()-q.start<3600000){toast('Já existe uma missão em andamento.');return}if(await njSharedWrite('quest',{start:njSyncTime(),counts:{Namorido:0,Namorida:0},done:false})){njPairPanel.hidden=true;syncMouseLock();toast('Missão: cada um colhe três flores ♡')}};
+async function njQuestContribution(){
+ if(!njOnline.role||!njShared.ready)return;for(let i=0;i<3;i++){const q=njSharedValue('quest');if(!q||q.done||njSyncTime()-q.start>3600000)return;const role=njOnline.role,counts={Namorido:Math.min(3,q.counts?.Namorido||0),Namorida:Math.min(3,q.counts?.Namorida||0)};if(counts[role]>=3)return;counts[role]++;if(await njSharedWrite('quest',{...q,counts,done:counts.Namorido>=3&&counts.Namorida>=3}))return;await njSharedFetch()}
+}
+let njQuestSeen=0;
+function njQuestUI(){const q=njSharedValue('quest');njQuestHud.hidden=!njOnline.role||!q||njSyncTime()-q.start>3600000||mode!=='w'||!$('who').hidden||!actPane.hidden;if(njQuestHud.hidden)return;njQuestHud.textContent=q.done?'♡ Missão concluída!':'🌷 Namorido '+(q.counts?.Namorido||0)+'/3 · Namorida '+(q.counts?.Namorida||0)+'/3';if(q.done&&njQuestSeen!==q.start){njQuestSeen=q.start;soundChime();toast('Vocês colheram seis flores juntos!');actEvent('note','Flores a dois','Uma missão concluída por Namorido e Namorida.')}};
+njQuestHud.onclick=()=>{toast('Cada um coleta três flores silvestres. Montem buquês para celebrar!')};
 
 profileApply(me==='Namorida'?'Namorida':'Namorido');buildWorld(0);drawBask();badge();name();syncMouseLock();
 </script></body></html>
